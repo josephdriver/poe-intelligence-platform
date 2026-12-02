@@ -1,0 +1,52 @@
+x-app: &app
+  build: .
+  image: poe-intelligence-platform-app
+  environment: &env
+    APP_KEY: ${APP_KEY:?Set an application key}
+    APP_ENV: production
+    APP_DEBUG: "false"
+    LOG_CHANNEL: stderr
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_DATABASE: observatory
+    DB_USERNAME: observatory
+    DB_PASSWORD: ${POSTGRES_PASSWORD:?Set a database password}
+    CACHE_STORE: redis
+    REDIS_CLIENT: predis
+    REDIS_HOST: redis
+    QUEUE_CONNECTION: redis
+    MARKET_ENABLED: ${MARKET_ENABLED:-false}
+    MARKET_LEAGUE: ${MARKET_LEAGUE:-}
+    MARKET_REFERENCE: ${MARKET_REFERENCE:-}
+    MARKET_CONTACT: ${MARKET_CONTACT:-}
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
+services:
+  app:
+    <<: *app
+    ports: ["127.0.0.1:8780:80"]
+  scheduler:
+    <<: *app
+    command: ["php","artisan","schedule:work"]
+  worker:
+    <<: *app
+    command: ["php","artisan","queue:work","--sleep=5","--tries=2","--memory=128"]
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: observatory
+      POSTGRES_USER: observatory
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U observatory"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  redis:
+    image: redis:7-alpine
+volumes:
+  db:

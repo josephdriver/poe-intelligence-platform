@@ -1,2 +1,158 @@
 @import "tailwindcss";
-:root{font-family:"Instrument Sans",system-ui,sans-serif;color:#e3e9df;background:#111915;color-scheme:dark}header{border-bottom:1px solid #39453b;display:flex;align-items:center;gap:20px;padding:20px 4vw;background:#19231c}header b{color:#eccf8b;letter-spacing:.12em}header label{margin-left:auto;color:#eccf8b}main{display:flex;max-width:1360px;margin:auto}aside{padding:36px 16px;min-width:190px}button{cursor:pointer;border:1px solid #49584b;border-radius:4px;padding:7px 12px}button:hover,.active{background:#2b4034;color:#bbebc9}aside button{display:block;text-align:left;border:0;width:100%;margin-bottom:6px}section{padding:40px clamp(16px,4vw,64px);flex:1;min-width:0}small{font-size:12px;color:#a6b9aa;letter-spacing:.06em}h1{font-family:Georgia,serif;font-size:clamp(34px,5vw,56px);line-height:1.2;margin:12px 0 26px}h2{font-size:21px;margin:26px 0 12px}.metrics,article{display:flex;gap:16px}.metrics>div,article{background:#19251e;border:1px solid #36483b;padding:18px;border-radius:5px}.metrics>div{flex:1}.metrics b{display:block;font-size:32px}article{align-items:center;justify-content:space-between;margin:9px 0}.title{border:none;padding:0;font-size:22px;text-align:left}.right{text-align:right}.right strong{display:block;font-size:24px;color:#9edcb3}p,ol,svg{margin:16px 0}ol{list-style:decimal;padding-left:24px}input{border:1px solid #536556;padding:8px;border-radius:4px}table{width:100%;text-align:left}td,th{padding:9px;border-bottom:1px solid #36483b}@media(max-width:720px){header span{display:none}main{display:block}aside{display:flex;overflow:auto;padding:10px}aside button{white-space:nowrap;width:auto}section{padding:20px}.metrics{gap:4px}.metrics>div{padding:8px}}
+:root {
+    font-family: "Instrument Sans", system-ui, sans-serif;
+    color: #e3e9df;
+    background: #111915;
+    color-scheme: dark;
+}
+header {
+    border-bottom: 1px solid #39453b;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 4vw;
+    background: #19231c;
+}
+header b {
+    color: #eccf8b;
+    letter-spacing: 0.12em;
+}
+header label {
+    margin-left: auto;
+    color: #eccf8b;
+}
+main {
+    display: flex;
+    max-width: 1360px;
+    margin: auto;
+}
+aside {
+    padding: 36px 16px;
+    min-width: 190px;
+}
+button {
+    cursor: pointer;
+    border: 1px solid #49584b;
+    border-radius: 4px;
+    padding: 7px 12px;
+}
+button:hover,
+.active {
+    background: #2b4034;
+    color: #bbebc9;
+}
+aside button {
+    display: block;
+    text-align: left;
+    border: 0;
+    width: 100%;
+    margin-bottom: 6px;
+}
+section {
+    padding: 40px clamp(16px, 4vw, 64px);
+    flex: 1;
+    min-width: 0;
+}
+small {
+    font-size: 12px;
+    color: #a6b9aa;
+    letter-spacing: 0.06em;
+}
+h1 {
+    font-family: Georgia, serif;
+    font-size: clamp(34px, 5vw, 56px);
+    line-height: 1.2;
+    margin: 12px 0 26px;
+}
+h2 {
+    font-size: 21px;
+    margin: 26px 0 12px;
+}
+.metrics,
+article {
+    display: flex;
+    gap: 16px;
+}
+.metrics > div,
+article {
+    background: #19251e;
+    border: 1px solid #36483b;
+    padding: 18px;
+    border-radius: 5px;
+}
+.metrics > div {
+    flex: 1;
+}
+.metrics b {
+    display: block;
+    font-size: 32px;
+}
+article {
+    align-items: center;
+    justify-content: space-between;
+    margin: 9px 0;
+}
+.title {
+    border: none;
+    padding: 0;
+    font-size: 22px;
+    text-align: left;
+}
+.right {
+    text-align: right;
+}
+.right strong {
+    display: block;
+    font-size: 24px;
+    color: #9edcb3;
+}
+p,
+ol,
+svg {
+    margin: 16px 0;
+}
+ol {
+    list-style: decimal;
+    padding-left: 24px;
+}
+input {
+    border: 1px solid #536556;
+    padding: 8px;
+    border-radius: 4px;
+}
+table {
+    width: 100%;
+    text-align: left;
+}
+td,
+th {
+    padding: 9px;
+    border-bottom: 1px solid #36483b;
+}
+@media (max-width: 720px) {
+    header span {
+        display: none;
+    }
+    main {
+        display: block;
+    }
+    aside {
+        display: flex;
+        overflow: auto;
+        padding: 10px;
+    }
+    aside button {
+        white-space: nowrap;
+        width: auto;
+    }
+    section {
+        padding: 20px;
+    }
+    .metrics {
+        gap: 4px;
+    }
+    .metrics > div {
+        padding: 8px;
+    }
+}
+.metrics {flex-wrap:wrap}.metrics>div {min-width:105px}

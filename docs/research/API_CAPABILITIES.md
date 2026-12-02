@@ -12,3 +12,7 @@ Documentation inspected 2026-12-02. Local HTTPS requests to GGG, poe.ninja, Craf
 |[YouTube](https://developers.google.com/youtube/v3)|Official metadata API, API key or OAuth. Caption downloads require authorisation.|Quota applies per method. Velocity requires repeated observations. Transcript access unverified.|Metadata only after credential setup.|
 |[Reddit](https://www.reddit.com/dev/api/)|API onboarding and approved use need verification.|Limits, retention and reuse rights unverified.|Disabled.|
 |[Official news](https://www.pathofexile.com/forum/view-forum/news)|Manual announcement links. Feed permission unverified.|Publication-driven. No freshness guarantee.|Human-reviewed catalysts.|
+
+A second, browser-based read of [poe.ninja league discovery](https://poe.ninja/poe2/api/economy/leagues) returned JSON objects containing id and name. This verifies league discovery via the research client only. It could not fetch the Standard exchange overview or GGG digest. The GGG adapter has contract-fixture coverage and remains disabled by default.
+
+[YouTube caption download](https://developers.google.com/youtube/v3/docs/captions/download) requires permission to edit the video and OAuth. The documented method costs 200 quota units. Public visibility alone does not grant transcript access.
