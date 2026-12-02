@@ -71,6 +71,11 @@ Route::get('/observatory', function (Request $request) {
     $routeCapital=(int)$request->query('route_capital',10);
     $routeSlippage=(float)$request->query('route_slippage',1);
     $conversions=$market?app(App\Economy\ConversionAnalysis::class)->compare($market,$routeCapital,$routeSlippage/100):[];
+    $filters = $request->validate([
+        'strategy' => 'nullable|string|max:120', 'status' => 'nullable|in:Under validation,Available,Queued,Executed,Dismissed,Expired,Closed,Invalidated',
+        'capital' => 'nullable|numeric|min:0|max:1000000', 'review' => 'nullable|in:1,6,24',
+    ]);
+    $strategies = collect();
     $wallet = null;
     $labels = app(MarketNames::class)->all();
     $unit = $labels[$market->denomination ?? ''] ?? ($market->denomination ?? '');
@@ -78,6 +83,8 @@ Route::get('/observatory', function (Request $request) {
     $brief = [];
     $items = collect();
     $history = collect();
+    $benchmark = null;
+    $relative = null;
     $signals = collect();
     $crafts = $market ? app(ReforgeComparison::class)->forMarket($market) : [];
     if ($market) {
@@ -88,11 +95,22 @@ Route::get('/observatory', function (Request $request) {
         $items = (clone $quotes)->distinct()->orderBy('item')->pluck('item');
         $item = $items->contains($request->query('item')) ? $request->query('item') : ($brief[0]['item'] ?? $items->first());
         $history = (clone $quotes)->where('item', $item)->orderByDesc('observed_at')->limit(168)->get()->reverse()->values();
-        $signals = DB::table('signals')->join('quotes', 'quote_id', '=', 'quotes.id')->leftJoin('signal_evidence', 'signal_id', '=', 'signals.id')->where((array) $market)->orderByRaw("CASE WHEN status IN ('Queued','Executed') THEN 0 WHEN status IN ('Available','Under validation') AND review_at > ? THEN 1 ELSE 2 END", [now()])->when($summary, fn ($q) => $q->orderByRaw('CASE WHEN price <= ? THEN 0 ELSE 1 END', [$summary['entry_limit']]))->orderByDesc('observed_at')->orderByRaw('target * 1.0 / price DESC')->orderBy('quotes.item')->select('signals.id', 'review_at', 'item', 'observed_at', 'price', 'target', 'strategy', 'status', 'url', 'reason', 'risk')->paginate(20)->withQueryString();
+        if ($market->source === 'ggg-hourly' && $items->contains($request->query('benchmark')) && $request->query('benchmark') !== $item && $history->isNotEmpty()) {
+            $benchmark = $request->query('benchmark');
+            $relative = app(\App\Economy\RelativeMarket::class)->compare($history->last(), $benchmark);
+        }
+        $signalQuery = DB::table('signals')->join('quotes', 'quote_id', '=', 'quotes.id')->where((array) $market);
+        $strategies = (clone $signalQuery)->distinct()->orderBy('strategy')->pluck('strategy');
+        $signals = $signalQuery->leftJoin('signal_evidence', 'signal_id', '=', 'signals.id')
+            ->when($filters['strategy'] ?? null, fn ($q, $v) => $q->where('strategy', $v))
+            ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
+            ->when(isset($filters['capital']), fn ($q) => $q->where('price', '<=', $filters['capital']))
+            ->when($filters['review'] ?? null, fn ($q, $v) => $q->whereBetween('review_at', [now(), now()->addHours((int) $v)]))
+            ->orderByRaw("CASE WHEN status IN ('Queued','Executed') THEN 0 WHEN status IN ('Available','Under validation') AND review_at > ? THEN 1 ELSE 2 END", [now()])->when($summary, fn ($q) => $q->orderByRaw('CASE WHEN price <= ? THEN 0 ELSE 1 END', [$summary['entry_limit']]))->orderByDesc('observed_at')->orderByRaw('target * 1.0 / price DESC')->orderBy('quotes.item')->select('signals.id', 'review_at', 'item', 'observed_at', 'price', 'target', 'strategy', 'status', 'url', 'reason', 'risk')->paginate(20)->withQueryString();
     }
     $results = DB::table('evaluations')->join('signals', 'signals.id', '=', 'signal_id')->join('quotes', 'quotes.id', '=', 'quote_id')->select('source', 'league', 'origin', 'strategy', 'version', 'hours')->selectRaw('COUNT(*) as samples, AVG(adverse) as adverse, SUM(CASE WHEN within_entry_limit THEN 1 ELSE 0 END) as within_limit, COUNT(within_entry_limit) as priced_entries, AVG(movement) as mean_move, SUM(CASE WHEN target_seen THEN 1 ELSE 0 END) as hits')->groupBy('source', 'league', 'origin', 'strategy', 'version', 'hours')->orderBy('source')->orderBy('hours')->get();
 
-    return view('observatory', compact('routeCapital','routeSlippage','conversions','brief', 'summary', 'crafts', 'labels', 'unit', 'results', 'wallet', 'market', 'markets', 'items', 'history', 'signals') + ['content' => DB::table('source_content')->latest('published_at')->limit(10)->get(), 'runs' => DB::table('provider_runs')->latest('id')->limit(5)->get()]);
+    return view('observatory', compact('benchmark', 'relative', 'filters', 'strategies', 'routeCapital','routeSlippage','conversions','brief', 'summary', 'crafts', 'labels', 'unit', 'results', 'wallet', 'market', 'markets', 'items', 'history', 'signals') + ['content' => DB::table('source_content')->latest('published_at')->limit(10)->get(), 'runs' => DB::table('provider_runs')->latest('id')->limit(5)->get()]);
 })->middleware(OwnerAccess::class);
 
 Route::post('/observatory/wallet', function (Request $request) {
@@ -111,6 +129,8 @@ Route::post('/observatory/wallet', function (Request $request) {
     return back();
 })->middleware(OwnerAccess::class);
 require __DIR__.'/opportunities.php';
+require __DIR__.'/markets.php';
 require __DIR__.'/stash.php';
 require __DIR__.'/farming.php';
 Route::get('/operations', fn (App\Economy\Operations $operations)=>view('operations',$operations->snapshot()))->middleware(OwnerAccess::class);
+require __DIR__.'/intelligence.php';

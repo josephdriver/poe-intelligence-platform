@@ -12,8 +12,10 @@ Route::get('/opportunities/{id}', function (int $id) {
     $current = DB::table('quotes')->where($scope)->where('item', $signal->item)->latest('observed_at')->first();
     $evidence = DB::table('signal_evidence')->where('signal_id', $id)->get();
     $evaluations = DB::table('evaluations')->where('signal_id', $id)->orderBy('hours')->get();
+    $mentions = DB::table('content_observations')->join('source_content', 'content_id', '=', 'source_content.id')
+        ->where('signal_id', $id)->orderBy('published_at')->get(['creator', 'url', 'excerpt', 'published_at']);
     $fills = DB::table('trades')->where('signal_id', $id)->orderBy('id')->get();
     $labels = app(MarketNames::class)->all();
 
-    return view('opportunity', compact('signal', 'current', 'scope', 'evidence', 'evaluations', 'fills', 'labels'));
+    return view('opportunity', compact('mentions', 'signal', 'current', 'scope', 'evidence', 'evaluations', 'fills', 'labels'));
 })->whereNumber('id')->middleware(OwnerAccess::class);

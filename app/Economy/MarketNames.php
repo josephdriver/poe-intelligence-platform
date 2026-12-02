@@ -12,6 +12,11 @@ final class MarketNames
 
     public const URL = 'https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/'.self::REVISION.'/src/Data/CurrencyNames.lua';
 
+    public static function seriesKey(object $row): string
+    {
+        return hash('sha256', json_encode([$row->league, $row->source, $row->denomination, $row->item], JSON_THROW_ON_ERROR));
+    }
+
     public function import(): int
     {
         $text = Http::timeout(25)->get(self::URL)->throw()->body();

@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Market explorer · Wraeclast</title><link rel="stylesheet" href="/observatory.css"></head><body>
+<header><a href="/observatory">Wraeclast Exchange Observatory</a><nav><a href="/markets?watched=1">Watchlist</a><a href="/stash">Personal stash</a></nav></header>
+<main><h1>Market explorer</h1>
+<form method="get"><label>League<select name="league">@foreach($leagues as $l)<option @selected($l===$league)>{{$l}}</option>@endforeach</select></label><label>Commodity<input type="search" name="search" value="{{$filters['search'] ?? ''}}" placeholder="Name or item identifier"></label><label>Show<select name="watched"><option value="0">All commodities</option><option value="1" @selected(request()->boolean('watched'))>Watchlist</option></select></label><button>Filter markets</button></form>
+<p>{{$items->total()}} matching price series</p>
+<div class="priority-grid">@forelse($items as $q)<article><strong>{{$q->name}}</strong><span class="price">{{(float)$q->price}} {{$q->unit}}</span><p>{{$q->source}} · {{$q->observed_at}} UTC @if(now()->subHours(2)->gt($q->observed_at)) · Stale @endif</p>
+<a href="{{url('/observatory').'?'.http_build_query(['source'=>$q->source,'league'=>$q->league,'denomination'=>$q->denomination,'item'=>$q->item])}}">Price history</a><form method="post" action="/markets/{{$q->id}}/watch">@csrf<input type="hidden" name="watch" value="{{$q->watched?'0':'1'}}"><button>{{$q->watched?'Remove from watchlist':'Add to watchlist'}}</button></form></article>
+@empty<p>No commodities match these filters.</p>@endforelse</div>
+<nav>@if($items->previousPageUrl())<a href="{{$items->previousPageUrl()}}">Previous</a>@endif @if($items->nextPageUrl())<a href="{{$items->nextPageUrl()}}">Next</a>@endif</nav></main></body></html>

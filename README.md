@@ -59,3 +59,5 @@ php artisan paper:evaluate
 The replay reads up to 48 completed hourly digests per call. Completed file-cache pages can be reused for seven days. Repeating an import preserves stored quotes and decisions.
 
 Use /opportunities/{id} for one observed candidate’s evidence, calculation, execution checklist, manual fills and paper results. Use /farming to record play sessions and configure accessible content. /operations shows scheduler and queue-worker heartbeats, provider health and the optional model budget. Run `php artisan queue:work --sleep=5 --tries=2` alongside the scheduler in local installations.
+
+Search /markets by commodity name and save individual series to a personal watchlist. In the price-history chart, choose another commodity to view the historical same-hour exchange ratio, its 24-hour change and paired hourly-return correlation. Use /intelligence for source excerpts and per-creator paper outcomes.

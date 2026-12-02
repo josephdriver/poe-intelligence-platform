@@ -61,13 +61,24 @@ final class CatalystAnalysis
         foreach ($matches as $m) {
             $q = $markets[$names[$m['item']]];
             $candidate = DB::table('signals')->where('quote_id', $q->id)->where('strategy', 'Discount with turnover')->where('review_at', '>', $asOf)->first();
+            $observation = isset($content->id) && $source !== 'fixture'
+                ? ['content_id' => $content->id, 'quote_id' => $q->id, 'excerpt' => $m['excerpt'], 'analysed_at' => $asOf]
+                : null;
             if (! $candidate) {
+                if ($observation) {
+                    DB::table('content_observations')->insertOrIgnore($observation);
+                }
+
                 continue;
             }
-            $count += DB::transaction(function () use ($candidate, $q, $m, $content, $asOf) {
+            $count += DB::transaction(function () use ($candidate, $q, $m, $content, $asOf, $observation) {
                 $identity = ['quote_id' => $q->id, 'strategy' => 'Corroborated item mention', 'version' => '1'];
                 $inserted = DB::table('signals')->insertOrIgnore($identity + ['origin' => $q->source === 'fixture' ? 'retrospective' : 'observed', 'detected_at' => $asOf, 'target' => $candidate->target, 'status' => 'Available', 'review_at' => $candidate->review_at]);
-                DB::table('signal_evidence')->insertOrIgnore(['signal_id' => DB::table('signals')->where($identity)->value('id'), 'url' => $content->url, 'reason' => $m['excerpt'], 'risk' => 'A mention and a price dislocation do not establish demand. Verify current bids and source context.']);
+                $signalId = DB::table('signals')->where($identity)->value('id');
+                if ($observation) {
+                    DB::table('content_observations')->upsert([$observation + ['signal_id' => $signalId]], ['content_id', 'quote_id'], ['signal_id']);
+                }
+                DB::table('signal_evidence')->insertOrIgnore(['signal_id' => $signalId, 'url' => $content->url, 'reason' => $m['excerpt'], 'risk' => 'A mention and a price dislocation do not establish demand. Verify current bids and source context.']);
 
                 return $inserted;
             });
