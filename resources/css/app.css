@@ -156,3 +156,7 @@ th {
     }
 }
 .metrics {flex-wrap:wrap}.metrics>div {min-width:105px}
+.performance-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+}

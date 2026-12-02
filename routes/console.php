@@ -47,6 +47,8 @@ Artisan::command('community:discover', function (CreatorDiscovery $discovery) {
         try {
             $count = $discovery->discover($creator);
             $this->info("$creator: $count new releases");
+            $changes=$discovery->discover($creator,true);
+            $this->info("$creator: $changes new merged planner changes");
         } catch (Throwable $e) {
             report($e);
             $this->error("Discovery failed for $creator");

@@ -659,7 +659,7 @@ function Terminal({
                                         fills are unverified. Returns are
                                         hypothetical.
                                     </p>
-                                    <table>
+                                    <div className="performance-scroll" role="region" tabIndex={0} aria-label="Paper performance by horizon"><table>
                                         <thead>
                                             <tr>
                                                 <th>Horizon</th>
@@ -707,7 +707,7 @@ function Terminal({
                                                 );
                                             })}
                                         </tbody>
-                                    </table>
+                                    </table></div>
                                 </>
                             )}
                         </>
