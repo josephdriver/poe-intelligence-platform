@@ -6,18 +6,15 @@ use Illuminate\Support\Facades\DB;
 
 final class ConversionAnalysis
 {
-    private const CURRENCIES = ['CurrencyAddModToRare', 'CurrencyCorrupt', 'CurrencyModValues', 'CurrencyRemoveMod', 'CurrencyRerollRare', 'CurrencyUpgradeMagicToRare', 'CurrencyUpgradeToRare'];
-
     public function capture(array $markets, string $league, string $end): void
     {
-        $ids = array_map(fn ($name) => 'Metadata/Items/Currency/'.$name, self::CURRENCIES);
         $pairs = [];
         foreach ($markets as $m) {
             if (($m['league'] ?? null) !== $league) {
                 continue;
             }
             $pair = $m['market_pair'] ?? [];
-            if (count($pair) !== 2 || array_diff($pair, $ids)) {
+            if (! is_array($pair) || count($pair) !== 2 || ! is_string($pair[0] ?? null) || ! is_string($pair[1] ?? null) || $pair[0] === $pair[1]) {
                 continue;
             }
             [$base,$quote] = $pair;
@@ -28,8 +25,8 @@ final class ConversionAnalysis
             }
             $pairs[] = ['league' => $league, 'observed_at' => $end, 'base' => $base, 'quote' => $quote, 'base_units' => $a, 'quote_units' => $b];
         }
-        if ($pairs) {
-            DB::table('exchange_pairs')->insertOrIgnore($pairs);
+        foreach (array_chunk($pairs, 100) as $batch) {
+            DB::table('exchange_pairs')->insertOrIgnore($batch);
         }
     }
 

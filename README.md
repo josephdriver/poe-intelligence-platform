@@ -65,3 +65,5 @@ Search /markets by commodity name and save individual series to a personal watch
 Use /queue to manage all observed reservations and positions. Historical seven-day results, sample counts and their limitations are in [the strategy evaluation notes](docs/strategies/evaluation.md).
 
 In observed Capital settings, choose a maximum percentage of cash per entry, minimum reported traded units, ranking priority and whether community evidence is required. Scheduled Telegram alerts additionally require a candidate detected during collection. Historical replay leads remain available for manual review.
+
+Use **Daily research** (/daily) for a short-session bulk-flip and unique-equipment shortlist. Compare activity across two half-days, enter both sides of a manual bulk trade, and review unique pricing and listing counts within a separate gear budget. Run `php artisan market:uniques` with MARKET_LEAGUE and MARKET_CONTACT set to start collecting gear valuations. NINJA_ENABLED also schedules this collector every six hours. [Daily screen](docs/screenshots/daily-research.png)

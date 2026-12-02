@@ -138,3 +138,19 @@ Artisan::command('market:names', function (MarketNames $names) {
     $this->info($names->import().' published currency names available');
 });
 Schedule::call(fn()=>App\Economy\Operations::heartbeat('scheduler'))->everyMinute();
+
+Artisan::command('market:uniques', function (App\Economy\UniqueOverview $provider) {
+    $failed = false;
+    foreach ($provider::TYPES as $type) {
+        try {
+            $this->info($type.' '.$provider->poll((string)config('market.league'), $type, (string)config('market.contact')));
+        } catch (Throwable $error) {
+            $this->error($type.' '.$error->getMessage());
+            $failed = true;
+        }
+    }
+    return (int)$failed;
+});
+if (config('market.ninja_enabled')) {
+    Schedule::command('market:uniques')->everySixHours()->withoutOverlapping();
+}

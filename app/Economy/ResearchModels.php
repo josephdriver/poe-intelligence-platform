@@ -42,15 +42,20 @@ final class ResearchModels
             throw new InvalidArgumentException('Positive capital required.');
         }
         $graph = [];
+        $closing = [];
         foreach ($edges as $edge) {
             if ($edge['rate'] <= 0 || $edge['capacity'] <= 0 || $edge['slippage'] < 0 || $edge['slippage'] >= 1) {
                 throw new InvalidArgumentException('Invalid conversion quote.');
             }
             $graph[$edge['from']][] = $edge;
+            if ($edge['to'] === $reference) {
+                $closing[$edge['from']][] = $edge;
+            }
         }
         $routes = [];
-        $walk = function (array $path, float $amount) use (&$walk, &$routes, $graph, $reference, $capital, $wholeUnits) {
-            foreach ($graph[end($path)] ?? [] as $edge) {
+        $walk = function (array $path, float $amount) use (&$walk, &$routes, $graph, $closing, $reference, $capital, $wholeUnits) {
+            $edges = count($path) === 3 ? $closing : $graph;
+            foreach ($edges[end($path)] ?? [] as $edge) {
                 if ($amount > $edge['capacity']) {
                     continue;
                 }
