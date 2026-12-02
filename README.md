@@ -25,7 +25,20 @@ npx playwright test
 Run the browser test against a seeded local server. TEST_URL and CHROMIUM_PATH override the URL and browser executable.
 
 ## Private Compose installation
-Set APP_KEY and POSTGRES_PASSWORD in the local environment, then run docker compose up --build -d and docker compose exec app php artisan migrate --seed --force. The app listens on localhost port 8780. Use access control before enabling any external ingress. PostgreSQL holds durable state, with Redis for cache and queues.
+Set OWNER_PASSWORD_HASH, APP_KEY and POSTGRES_PASSWORD in the local environment, then run docker compose up --build -d and docker compose exec app php artisan migrate --seed --force. The app listens on localhost port 8780. Use access control before enabling any external ingress. PostgreSQL holds durable state, with Redis for cache and queues.
 
 ## Sources
-See docs/research/API_CAPABILITIES.md for the source register. Live capture is experimental and opt-in. The interface uses only fixture history. No game credentials are required.
+See docs/research/API_CAPABILITIES.md for the source register. Live capture is experimental and opt-in. The demo uses fixture history. The observed explorer reads imported provider records. No game credentials are required.
+
+## Observed data
+After local setup, run:
+```sh
+php artisan market:archive
+php artisan community:discover
+php artisan paper:evaluate
+```
+Open http://127.0.0.1:8781/observatory to inspect the archived market and actual creator releases. Use the dashboard at / for the synthetic replay. Current collectors require permitted access to web.poecdn.com or poe.ninja. Configure the desired league in .env and run php artisan schedule:work to enable scheduled jobs.
+
+[Capability evidence](docs/research/API_CAPABILITIES.md) · [Architecture](docs/architecture/market-pipeline.md) · [Strategies](docs/strategies/evaluation.md) · [Private Coolify setup](docs/deployment/coolify.md) · [Recovery](docs/deployment/recovery.md) · [Screenshots](docs/screenshots)
+
+Personal stash at /stash records existing holdings, unknown or known unit cost, acquisition date and partial sales. Each confirmed sale credits its own market wallet. An archive mark is valued at the archived observation date. Manual lots have their own P&L view.

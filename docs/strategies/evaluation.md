@@ -1,0 +1,8 @@
+# Strategy evidence and evaluation
+**Discount with turnover v1** compares a price with the mean of 24 preceding hourly observations. The default entry filter requires a discount above 15% and at least 120 units of reported turnover. Missing hours preclude a GGG signal. Volume thresholds need calibration per asset. Ranking in the demo is descending target-to-entry ratio, subject to wallet limits. The target is a historical baseline.
+
+**Cross-market valuation gap v1** compares the Exalted market quote with the same archive row’s Divine market valuation converted to Exalted units. A gap of 15% or more produces a retrospective candidate. It is expired on import. Provider filtering and unknown spreads prevent a profitability inference.
+
+**Corroborated item mention v1** requires a source discovered by evaluation time, published within 48 hours, and a discount signal on the same item with a quote within two hours. A release note may describe a planner bug fix. The cited excerpt is a research lead.
+
+**Paper outcomes** use subsequent complete hourly windows. Movement is the percentage change from the detection price. Excursions include the zero baseline. A target touch measures an observed price at or above the target. A missing hour leaves the interval unscored. The explorer groups observations by source, strategy version and horizon. Capital and realised P&L use only manual fills.

@@ -1,0 +1,15 @@
+# Backup and isolated recovery
+Back up PostgreSQL, the deployed revision and environment secrets separately. Store the database backup encrypted outside the VPS. From the Compose project directory, with the correct environment loaded, use:
+```sh
+docker compose exec -T db pg_dump -U observatory -Fc observatory > observatory.dump
+pg_restore --list observatory.dump
+```
+Restore into an isolated project with a new database volume and external notifications disabled. Before importing, verify the target database is empty. From that isolated project run:
+```sh
+docker compose exec -T db pg_restore --exit-on-error --no-owner -U observatory -d observatory < observatory.dump
+docker compose run --rm app php artisan migrate:status
+docker compose exec -T db psql -U observatory -c 'select source, count(*) from quotes group by source'
+```
+Compare wallet balances, trade counts, signal counts and the last exchange cursor against the backup source. Test owner login and queue actions on the isolated copy. Redis contains cooldowns and pending jobs. Keep notifications disabled after cache loss until the delivery cooldown has elapsed. This runbook has not been restore-drilled on the owner's VPS.
+
+In the Cloud verification environment, a private PostgreSQL Compose instance was dumped, restored into an empty restore_check database and verified to contain all 772 seeded market quotes. No personal data or production database was used.

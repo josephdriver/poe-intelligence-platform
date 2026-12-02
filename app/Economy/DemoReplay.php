@@ -34,7 +34,7 @@ final class DemoReplay
                     $history[] = $price;
                 }
             }
-            app(PaperEvaluator::class)->run('fixture',CarbonImmutable::parse(self::END,'UTC'));
+            app(PaperEvaluator::class)->run('fixture', CarbonImmutable::parse(self::END, 'UTC'));
         });
     }
 }

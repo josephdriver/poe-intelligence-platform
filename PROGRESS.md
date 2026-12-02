@@ -1,19 +1,38 @@
 # Development checkpoint
-## Working today
-Run the credential-free demo using README.md. In this workspace the project is mounted into poe-terminal-dev on loopback port 8781. The fixed simulation clock is 2026-01-09 00:00 UTC. The database contains 772 fixture observations over four commodities. Thresholds, source and denomination are explicit. Select a ranked opportunity to inspect its trailing price series and manual entry and exit checks. Reserve a unit, record the actual demo purchase amount and later close from Portfolio. Reseeding preserves decisions. Settings constrain reservation and total committed capital.
+## Completed work and current milestone
+The historical portion of milestone 1 runs end to end. Current milestone work is verification of continuously updated market data and calibration against actual history. Milestones 2–6 have working slices. See ROADMAP.md for detailed acceptance gaps.
 
-The performance table measures market movement and target touches at five horizons. It leaves unobserved horizons empty. Entry fills are unverified. Synthetic recovery patterns demonstrate the workflow and cannot establish strategy effectiveness. The local Alerts view previews a notification; the Intelligence view relates an explicitly fictional build note to market candidates.
+## Working functionality
+- Demo league with 772 hourly observations, a reproducible discount strategy, a synthetic community source processed into a corroborated candidate, historical charts and risk-aware manual positions.
+- Observed markets browser at /observatory with real source links, denomination, timestamps, pagination, snapshot history, market candidates, recent releases and paper performance grouped by source and version.
+- League-specific capital, entry limits, aggregate commitment, progression level in demo settings, queue and dismissal, reservation checks, closed positions and realised/unrealised demo P&L.
+- Manual inventory lots, dated acquisition costs, partial sales and wallet credits. Optional Telegram send transport, owner callbacks, duplicate/cooldown suppression, daily summaries and UTC quiet hours. Local previews and deterministic extraction need no credentials.
+- Incremental paper evaluation by source preserves the detection horizon. Incomplete hourly paths and intra-hour community detections without a contemporaneous hourly entry are unscored.
 
-## Decisions and verification
-- Laravel 13 modular monolith, Inertia React, TypeScript and Tailwind. SQLite locally and PostgreSQL with Redis in private Compose. The loopback development server uses an available PHP 8.5 image. The deployment image uses PHP 8.4.
-- One-unit positions simplify capital accounting. Row locks serialize balance and reservation changes on PostgreSQL.
-- The GGG adapter has contract-fixture coverage. A digest prices one asset in the configured reference using actual aggregate traded quantities. Each observation is timestamped at the end of the hour. Live capture is opt-in and isolated from the replay.
-- PHP tests cover contracts, duplicate ingestion, replay, paper horizons, queue transitions, cash limits, double-fill rejection, craft EV and route capacity. TypeScript, Vite and Chromium queue tests pass. PostgreSQL migrations, seeding and browser queue actions were smoke-tested with Compose. The managed build required mounting the environment CA during dependency downloads.
-- No game accounts, external notifications or paid model calls are used.
+## Verified integrations and test results
+Real historical import returned 446 quotes, 297 expired venue-gap candidates, zero duplicate quotes on replay. Real GitHub discovery returned 10 releases. The synthetic replay is a separate data source. PHPUnit passed 16 tests with 84 assertions. Two Chromium tests passed, including the full mobile manual trade journey. TypeScript and Vite passed. A private production Compose smoke test verified unauthenticated 401, authenticated page access, PostgreSQL seeding and pg_dump/pg_restore into an isolated database. CI is configured; hosted execution is unverified.
 
-## Continue in this order
-1. Validate a real GGG digest and cursor succession on a permitted connection. Verify the game's reference IDs and contact identifier. Add durable per-provider checkpoint and error history, bounded historical catch-up, freshness alarms and a separate live league selection. Current capture processes at most one historical page per hour and uses the cache for its cursor. The UI intentionally reads the demo league.
-2. Extract the paper evaluator from replay into an incremental scheduled job. Store immutable configuration snapshots per version, real observation availability timestamps, entry evidence, missing-data reasons, and cost-adjusted paper scenarios. Add integration tests for late and corrected observations.
-3. Extend the directed graph and outcome distribution calculators with source-linked validated inputs. Research Models currently uses hypothetical rates and probabilities. Implement entry and exit validation, commodity investment signals, inventory imports and progression-aware farming only when mechanics and inputs are verified.
-4. Add watchlists, creator metadata ingestion, velocity history and independent corroboration. Extend the preview with opted-in Telegram delivery, authenticated callbacks, quiet hours and durable delivery deduplication. Add cost-capped AI extraction with schema validation and cited evidence.
-5. Add private authentication, operational monitoring, backup/restore testing and a live-market staging soak before production. The single-owner demo must stay on loopback or behind authenticated private ingress.
+## External blockers and known limitations
+The Cloud network policy blocks the current market hosts. The requested grant was declined. No current market quote or live fill was established. GitHub push access previously returned HTTP 403. Telegram credentials and a local model are absent. Real sends and model inference have not been exercised. The snapshot cannot establish execution or subsequent performance. GGG polling can remain behind the current league when starting at the earliest cursor. No public deployment was performed.
+
+## Resume development
+From a clean checkout follow README.md for runtime dependencies and the local .env. In the current Cloud checkout:
+```sh
+cd /workspace/poe-intelligence-platform
+/tmp/poephp php artisan migrate --seed --force
+/tmp/poephp php artisan market:archive
+/tmp/poephp php artisan community:discover
+/tmp/poephp php artisan paper:evaluate
+/tmp/poephp php artisan test
+npm ci && npx tsc --noEmit && npm run build
+CHROMIUM_PATH=/usr/bin/chromium npx playwright test tests/browser/terminal.spec.ts
+```
+The local demo listens at http://127.0.0.1:8781. For a fresh disposable demo database, run the full browser suite with DISPOSABLE_DEMO=1 and TEST_URL pointing to that server. It records a purchase and sale.
+
+## Next implementation tasks
+1. Validate the current adapters from a permitted host. Record a sequence of hourly digests, confirm cursor semantics and freshness, then enable opt-in scheduling.
+2. Test a real creator discovery against current market aliases. Validate optional local inference and capture false-positive examples.
+3. Reconcile mark-to-market totals across manual stash lots and opportunity-linked positions. Expand regression coverage for concurrent fills on PostgreSQL.
+4. Collect sufficient outcome observations for strategy calibration. Finish verified crafting inputs, capital-aware investment signals and progression recommendations.
+
+YouTube channel watchlists have a metadata-only adapter with mocked HTTP coverage. Live YouTube credentials, live Telegram delivery and real model outputs remain unverified. The final mobile browser run used a separate SQLite database and verified two ledger rows there. The main demo was checked for its original 60 Ex and empty trade ledger after an earlier browser run wrote two test fills to it.

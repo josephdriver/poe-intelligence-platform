@@ -16,6 +16,8 @@ type Signal = Quote & {
     target: number;
     review_at: string;
     strategy: string;
+    reason?: string;
+    url?: string;
     version: string;
 };
 type Evaluation = {
@@ -42,9 +44,33 @@ type Note = {
     source: string;
 };
 type Props = {
- statistics:Record<string,{change:number|null,mean:number|null,volatility:number|null}>;
- research:{craft:{cost:number,gross:number,net:number,variance:number,loss_probability:number},routes:{path:string[],gross_after_slippage:number}[]};
- alerts:{id:number,title:string,reason:string,capital:number,profit:null,risk:string,expires:string}[];
+    statistics: Record<
+        string,
+        {
+            change: number | null;
+            mean: number | null;
+            volatility: number | null;
+        }
+    >;
+    research: {
+        craft: {
+            cost: number;
+            gross: number;
+            net: number;
+            variance: number;
+            loss_probability: number;
+        };
+        routes: { path: string[]; gross_after_slippage: number }[];
+    };
+    alerts: {
+        id: number;
+        title: string;
+        reason: string;
+        capital: number;
+        profit: null;
+        risk: string;
+        expires: string;
+    }[];
     intelligence: Note[];
     account: Account;
     trades: Trade[];
@@ -93,11 +119,16 @@ function Terminal({
     account,
     trades,
     intelligence,
-    statistics,research,
+    statistics,
+    research,
     alerts,
 }: Props) {
     const [page, setPage] = useState("Overview"),
-        [selected, select] = useState<number | null>(()=>Number(new URLSearchParams(location.search).get("signal")) || null),
+        [selected, select] = useState<number | null>(
+            () =>
+                Number(new URLSearchParams(location.search).get("signal")) ||
+                null,
+        ),
         [search, setSearch] = useState(""),
         [budget, setBudget] = useState(String(account.max_entry)),
         [error, setError] = useState("");
@@ -179,6 +210,7 @@ function Terminal({
             </header>
             <main>
                 <aside>
+                    <a href="/stash">Personal stash</a>
                     <a href="/observatory">Observed markets ↗</a>
                     {[
                         "Overview",
@@ -212,6 +244,14 @@ function Terminal({
                         <>
                             <button onClick={() => select(null)}>← Back</button>
                             <h2>{detail.strategy}</h2>
+                            {detail.reason && (
+                                <blockquote>
+                                    {detail.reason}{" "}
+                                    <a href={detail.url}>
+                                        Read source evidence
+                                    </a>
+                                </blockquote>
+                            )}
                             <p>
                                 The latest synthetic hourly quote is more than
                                 15% below its preceding 24-hour mean with at
@@ -329,8 +369,21 @@ function Terminal({
                                                 Object.keys(series).length,
                                             ],
                                             ["Queued actions", queue.length],
-                                            ["Available Ex",fmt(account.cash-reserved)],
-                                            ["Portfolio Ex",fmt(Number(account.cash)+open.reduce((n,s)=>n+mark(s),0))],
+                                            [
+                                                "Available Ex",
+                                                fmt(account.cash - reserved),
+                                            ],
+                                            [
+                                                "Portfolio Ex",
+                                                fmt(
+                                                    Number(account.cash) +
+                                                        open.reduce(
+                                                            (n, s) =>
+                                                                n + mark(s),
+                                                            0,
+                                                        ),
+                                                ),
+                                            ],
                                         ].map(([k, v]) => (
                                             <div key={k}>
                                                 <small>{k}</small>
@@ -391,7 +444,25 @@ function Terminal({
                                                     {fmt(v[v.length - 1].price)}{" "}
                                                     Ex
                                                 </h2>
-                                                <p>24h change {fmt(statistics[k].change??0)}% · Mean {fmt(statistics[k].mean??0)} Ex · Hourly log-return volatility {fmt(statistics[k].volatility??0)}%</p><Chart quotes={v} />
+                                                <p>
+                                                    24h change{" "}
+                                                    {fmt(
+                                                        statistics[k].change ??
+                                                            0,
+                                                    )}
+                                                    % · Mean{" "}
+                                                    {fmt(
+                                                        statistics[k].mean ?? 0,
+                                                    )}{" "}
+                                                    Ex · Hourly log-return
+                                                    volatility{" "}
+                                                    {fmt(
+                                                        statistics[k]
+                                                            .volatility ?? 0,
+                                                    )}
+                                                    %
+                                                </p>
+                                                <Chart quotes={v} />
                                             </div>
                                         ))}
                                 </>
@@ -468,7 +539,9 @@ function Terminal({
                                             max_entry: prefs.max_entry,
                                             max_committed: prefs.max_committed,
                                             level: prefs.level,
-                                            ...(prefs.cash!==account.cash?{cash:prefs.cash}:{}),
+                                            ...(prefs.cash !== account.cash
+                                                ? { cash: prefs.cash }
+                                                : {}),
                                         });
                                     }}
                                 >
@@ -476,7 +549,8 @@ function Terminal({
                                         [
                                             "max_entry",
                                             "max_committed",
-                                            "level","cash",
+                                            "level",
+                                            "cash",
                                         ] as const
                                     ).map((key, i) => (
                                         <p key={key}>
@@ -485,7 +559,8 @@ function Terminal({
                                                     [
                                                         "Maximum entry (Ex)",
                                                         "Maximum committed (Ex)",
-                                                        "Character level","Available cash balance (Ex)",
+                                                        "Character level",
+                                                        "Available cash balance (Ex)",
                                                     ][i]
                                                 }{" "}
                                                 <input
@@ -520,8 +595,63 @@ function Terminal({
                                     <button>Save preferences</button>
                                 </form>
                             )}
-                            {page === "Alerts" && <><h2>Local notification preview</h2>{alerts.length===0 && <p>No available signals.</p>}{alerts.map(a=><article key={a.id}><div><small>Synthetic · Local only</small><h3>{a.title}</h3><p>{a.reason}</p><p>{fmt(a.capital)} Ex required · Net profit unknown · Review by {a.expires} UTC</p><p>{a.risk}</p><button onClick={()=>select(a.id)}>Review evidence and actions</button></div></article>)}</>}
-                            {page==="Research models" && <><h2>Craft outcome distribution</h2><p>Synthetic recipe. Cost 5 Ex. Two equally likely outcomes valued at 2 and 12 Ex, including salvage.</p><p>Expected net {fmt(research.craft.net)} Ex · Variance {fmt(research.craft.variance)} Ex² · Loss probability {100*research.craft.loss_probability}%</p><h2>Conversion candidates</h2>{research.routes.map(r=><p key={r.path.join('-')}>{r.path.join(' → ')} · Spend 5 Ex · Receive {fmt(r.gross_after_slippage)} Ex after assumed slippage. Gold and fill availability unknown.</p>)}</>}
+                            {page === "Alerts" && (
+                                <>
+                                    <h2>Local notification preview</h2>
+                                    {alerts.length === 0 && (
+                                        <p>No available signals.</p>
+                                    )}
+                                    {alerts.map((a) => (
+                                        <article key={a.id}>
+                                            <div>
+                                                <small>
+                                                    Synthetic · Local only
+                                                </small>
+                                                <h3>{a.title}</h3>
+                                                <p>{a.reason}</p>
+                                                <p>
+                                                    {fmt(a.capital)} Ex required
+                                                    · Net profit unknown ·
+                                                    Review by {a.expires} UTC
+                                                </p>
+                                                <p>{a.risk}</p>
+                                                <button
+                                                    onClick={() => select(a.id)}
+                                                >
+                                                    Review evidence and actions
+                                                </button>
+                                            </div>
+                                        </article>
+                                    ))}
+                                </>
+                            )}
+                            {page === "Research models" && (
+                                <>
+                                    <h2>Craft outcome distribution</h2>
+                                    <p>
+                                        Synthetic recipe. Cost 5 Ex. Two equally
+                                        likely outcomes valued at 2 and 12 Ex,
+                                        including salvage.
+                                    </p>
+                                    <p>
+                                        Expected net {fmt(research.craft.net)}{" "}
+                                        Ex · Variance{" "}
+                                        {fmt(research.craft.variance)} Ex² ·
+                                        Loss probability{" "}
+                                        {100 * research.craft.loss_probability}%
+                                    </p>
+                                    <h2>Conversion candidates</h2>
+                                    {research.routes.map((r) => (
+                                        <p key={r.path.join("-")}>
+                                            {r.path.join(" → ")} · Spend 5 Ex ·
+                                            Receive{" "}
+                                            {fmt(r.gross_after_slippage)} Ex
+                                            after assumed slippage. Gold and
+                                            fill availability unknown.
+                                        </p>
+                                    ))}
+                                </>
+                            )}
                             {page === "Performance" && (
                                 <>
                                     <p>
