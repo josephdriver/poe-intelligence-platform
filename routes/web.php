@@ -136,3 +136,4 @@ require __DIR__.'/farming.php';
 Route::get('/operations', fn (App\Economy\Operations $operations)=>view('operations',$operations->snapshot()))->middleware(OwnerAccess::class);
 require __DIR__.'/intelligence.php';
 require __DIR__.'/daily.php';
+require __DIR__.'/drops.php';
