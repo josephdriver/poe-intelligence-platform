@@ -2,7 +2,6 @@
 
 use App\Economy\CatalystAnalysis;
 use App\Economy\CreatorDiscovery;
-use App\Economy\ExchangeDigest;
 use App\Economy\ExchangePoller;
 use App\Economy\NinjaOverview;
 use App\Economy\NotificationPreview;
@@ -14,7 +13,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('market:ingest', function (ExchangeDigest $adapter) {
+Artisan::command('market:ingest', function (ExchangePoller $poller) {
     $league = config('market.league');
     $reference = config('market.reference');
     $contact = config('market.contact');
@@ -23,11 +22,11 @@ Artisan::command('market:ingest', function (ExchangeDigest $adapter) {
 
         return 1;
     }
-    $count = app(ExchangePoller::class)->poll($league, $reference, $contact);
+    $count = $poller->poll($league, $reference, $contact);
     $this->info("$count new quotes");
 });
 if (config('market.enabled')) {
-    Schedule::command('market:ingest')->hourly()->withoutOverlapping();
+    Schedule::command('market:ingest')->everyFiveMinutes()->withoutOverlapping();
 }
 
 Artisan::command('market:archive', function (ScoutArchive $archive) {

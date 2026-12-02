@@ -28,7 +28,7 @@ final class ExchangePoller
                 throw new UnexpectedValueException('Invalid GGG digest.');
             }
 
-            return DB::transaction(function () use ($data, $cursor, $stream, $league, $reference) {
+            $inserted = DB::transaction(function () use ($data, $cursor, $stream, $league, $reference) {
                 $count = 0;
                 if ($cursor !== null && $cursor !== $data['next_change_id']) {
                     $count = app(ExchangeDigest::class)->store($data, (int) $cursor, $league, $reference);
@@ -39,6 +39,13 @@ final class ExchangePoller
 
                 return $count;
             });
+            $next = $data['next_change_id'];
+            // Only shorten the cooldown when the feed advanced and another completed hour exists.
+            if (($cursor === null || $next !== (int) $cursor) && $next < now('UTC')->startOfHour()->timestamp) {
+                Cache::put('exchange:request', true, 300);
+            }
+
+            return $inserted;
         } catch (\Throwable $e) {
             DB::table('provider_runs')->insert(['provider' => 'ggg-hourly', 'result' => 'Failed', 'checked_at' => now()]);
             throw $e;

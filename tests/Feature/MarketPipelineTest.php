@@ -32,6 +32,28 @@ final class MarketPipelineTest extends TestCase
         $this->assertDatabaseHas('quotes', ['denomination' => 'chaos', 'volume' => null, 'price' => 3.4]);
     }
 
+    public function test_history_catches_up_then_waits_at_the_feed_boundary(): void
+    {
+        $this->travelTo(CarbonImmutable::createFromTimestampUTC(36000));
+        Http::fake(['*' => Http::sequence()
+            ->push(['next_change_id' => 3600, 'markets' => []])
+            ->push(['next_change_id' => 7200, 'markets' => []])
+            ->push(['next_change_id' => 7200, 'markets' => []])]);
+        $poller = new ExchangePoller;
+        $poller->poll('L', 'Ex', 'test');
+        $this->travel(4)->minutes();
+        $poller->poll('L', 'Ex', 'test');
+        Http::assertSentCount(1);
+        $this->travel(2)->minutes();
+        $poller->poll('L', 'Ex', 'test');
+        $this->assertDatabaseHas('exchange_cursors', ['cursor' => 7200]);
+        $this->travel(6)->minutes();
+        $poller->poll('L', 'Ex', 'test');
+        $this->travel(6)->minutes();
+        $poller->poll('L', 'Ex', 'test');
+        Http::assertSentCount(3);
+    }
+
     public function test_ggg_error_does_not_advance_cursor(): void
     {
         Http::fake(['*' => Http::sequence()->push(['next_change_id' => 3600, 'markets' => []])->push([], 503)]);

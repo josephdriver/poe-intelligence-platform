@@ -10,7 +10,7 @@ The historical portion of milestone 1 runs end to end. Current milestone work is
 - Incremental paper evaluation by source preserves the detection horizon. Incomplete hourly paths and intra-hour community detections without a contemporaneous hourly entry are unscored.
 
 ## Verified integrations and test results
-Real historical import returned 446 quotes, 297 expired venue-gap candidates, zero duplicate quotes on replay. Real GitHub discovery returned 10 releases. The synthetic replay is a separate data source. PHPUnit passed 16 tests with 84 assertions. Two Chromium tests passed, including the full mobile manual trade journey. TypeScript and Vite passed. A private production Compose smoke test verified unauthenticated 401, authenticated page access, PostgreSQL seeding and pg_dump/pg_restore into an isolated database. CI is configured; hosted execution is unverified.
+Real historical import returned 446 quotes, 297 expired venue-gap candidates, zero duplicate quotes on replay. Real GitHub discovery returned 10 releases. The synthetic replay is a separate data source. PHPUnit passed 17 tests with 87 assertions. Two Chromium tests passed, including the full mobile manual trade journey. TypeScript and Vite passed. A private production Compose smoke test verified unauthenticated 401, authenticated page access, PostgreSQL seeding and pg_dump/pg_restore into an isolated database. CI is configured; hosted execution is unverified.
 
 ## External blockers and known limitations
 The Cloud network policy blocks the current market hosts. The requested grant was declined. No current market quote or live fill was established. GitHub push access previously returned HTTP 403. Telegram credentials and a local model are absent. Real sends and model inference have not been exercised. The snapshot cannot establish execution or subsequent performance. GGG polling can remain behind the current league when starting at the earliest cursor. No public deployment was performed.
@@ -19,11 +19,11 @@ The Cloud network policy blocks the current market hosts. The requested grant wa
 From a clean checkout follow README.md for runtime dependencies and the local .env. In the current Cloud checkout:
 ```sh
 cd /workspace/poe-intelligence-platform
-/tmp/poephp php artisan migrate --seed --force
-/tmp/poephp php artisan market:archive
-/tmp/poephp php artisan community:discover
-/tmp/poephp php artisan paper:evaluate
-/tmp/poephp php artisan test
+docker exec -w /app poe-terminal-dev php artisan migrate --seed --force
+docker exec -w /app poe-terminal-dev php artisan market:archive
+docker exec -w /app poe-terminal-dev php artisan community:discover
+docker exec -w /app poe-terminal-dev php artisan paper:evaluate
+docker exec -w /app poe-terminal-dev php artisan test
 npm ci && npx tsc --noEmit && npm run build
 CHROMIUM_PATH=/usr/bin/chromium npx playwright test tests/browser/terminal.spec.ts
 ```
@@ -36,3 +36,5 @@ The local demo listens at http://127.0.0.1:8781. For a fresh disposable demo dat
 4. Collect sufficient outcome observations for strategy calibration. Finish verified crafting inputs, capital-aware investment signals and progression recommendations.
 
 YouTube channel watchlists have a metadata-only adapter with mocked HTTP coverage. Live YouTube credentials, live Telegram delivery and real model outputs remain unverified. The final mobile browser run used a separate SQLite database and verified two ledger rows there. The main demo was checked for its original 60 Ex and empty trade ledger after an earlier browser run wrote two test fills to it.
+
+The GGG scheduler checks eligibility every five minutes. Each advancing historical page permits another request after five minutes. At the current boundary or after failure, the hourly cooldown applies. A longer upstream Retry-After on HTTP 429 takes precedence. Contract tests verified catch-up and idle behaviour. The private demo was restarted after the Cloud runtime resumed.
