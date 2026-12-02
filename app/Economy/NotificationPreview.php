@@ -29,7 +29,7 @@ final class NotificationPreview
                     'title'=>$labels[$s['item']]??$s['item'],'reason'=>$s['strategy'].' in the delayed GGG exchange digest.',
                     'capital'=>$s['price'],'unit'=>$labels[$market->denomination]??$market->denomination,'league'=>$market->league,'profit'=>null,
                     'risk'=>'Manual bid, ask and size verification required.','expires'=>$s['expiry'],
-                    'url'=>url('/observatory').'?'.http_build_query((array)$market+['item'=>$s['item']]).'#signal-'.$s['id']];
+                    'url'=>url('/opportunities/'.$s['id'])];
             }
         }
         return $result;

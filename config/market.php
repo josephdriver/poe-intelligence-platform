@@ -4,6 +4,13 @@ use App\Economy\DiscountWithTurnover;
 
 return [
     'owner_hash' => env('OWNER_PASSWORD_HASH'),
+    'ai_remote' => env('AI_REMOTE_ENABLED', false),
+    'ai_model' => env('AI_MODEL'),
+    'ai_endpoint' => env('AI_CHAT_ENDPOINT'),
+    'ai_key' => env('AI_API_KEY'),
+    'ai_daily_usd' => env('AI_DAILY_BUDGET_USD', 0),
+    'ai_input_rate' => env('AI_INPUT_USD_PER_MILLION', 0),
+    'ai_output_rate' => env('AI_OUTPUT_USD_PER_MILLION', 0),
     'local_model' => env('LOCAL_EXTRACTION_MODEL'),
     'quiet_start' => env('TELEGRAM_QUIET_START_UTC'),
     'quiet_end' => env('TELEGRAM_QUIET_END_UTC'),

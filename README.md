@@ -37,7 +37,7 @@ php artisan market:archive
 php artisan community:discover
 php artisan paper:evaluate
 ```
-Open http://127.0.0.1:8781/observatory to inspect the archived market and actual creator releases. Use the dashboard at / for the synthetic replay. Current collectors require permitted access to web.poecdn.com or poe.ninja. Configure the desired league in .env and run php artisan schedule:work to enable scheduled jobs.
+Open http://127.0.0.1:8781/observatory to inspect the archived market and actual creator releases. Use /demo for the synthetic replay. Current collectors require permitted access to web.poecdn.com or poe.ninja. Configure the desired league in .env and run php artisan schedule:work to enable scheduled jobs.
 
 [Capability evidence](docs/research/API_CAPABILITIES.md) · [Architecture](docs/architecture/market-pipeline.md) · [Strategies](docs/strategies/evaluation.md) · [Private Coolify setup](docs/deployment/coolify.md) · [Recovery](docs/deployment/recovery.md) · [Screenshots](docs/screenshots)
 
@@ -57,3 +57,5 @@ php artisan market:replay 1783044000 32 "Runes of Aldur" Metadata/Items/Currency
 php artisan paper:evaluate
 ```
 The replay reads up to 48 completed hourly digests per call. Completed file-cache pages can be reused for seven days. Repeating an import preserves stored quotes and decisions.
+
+Use /opportunities/{id} for one observed candidate’s evidence, calculation, execution checklist, manual fills and paper results. Use /farming to record play sessions and configure accessible content. /operations shows scheduler and queue-worker heartbeats, provider health and the optional model budget. Run `php artisan queue:work --sleep=5 --tries=2` alongside the scheduler in local installations.

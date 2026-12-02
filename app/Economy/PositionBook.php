@@ -19,7 +19,7 @@ final class PositionBook
             $market = DB::table('signals')->join('quotes', 'quotes.id', '=', 'signals.quote_id')->where('signals.id', $id)->select('league', 'source', 'denomination')->firstOrFail();
             $accountKey = self::accountKey($market);
             $account = DB::table('accounts')->where('league', $accountKey)->lockForUpdate()->first();
-            if (! $account) {
+            if (! $account && $action !== 'dismiss') {
                 throw ValidationException::withMessages(['capital' => 'Configure capital for this market first.']);
             }
             $positions = DB::table('signals')->join('quotes', 'quotes.id', '=', 'signals.quote_id')->where((array) $market);

@@ -137,3 +137,4 @@ Artisan::command('market:replay {from : UTC Unix timestamp} {hours} {league} {re
 Artisan::command('market:names', function (MarketNames $names) {
     $this->info($names->import().' published currency names available');
 });
+Schedule::call(fn()=>App\Economy\Operations::heartbeat('scheduler'))->everyMinute();

@@ -67,6 +67,10 @@ Route::get('/observatory', function (Request $request) {
     $quotes = DB::table('quotes')->where('source', '!=', 'fixture');
     $markets = (clone $quotes)->select('league', 'source', 'denomination')->groupBy('league', 'source', 'denomination')->orderByRaw('MAX(observed_at) DESC')->get();
     $market = $markets->first(fn ($m) => $m->league === $request->query('league') && $m->source === $request->query('source') && $m->denomination === $request->query('denomination')) ?? $markets->first(fn ($m) => $m->league === config('market.league') && $m->source === 'ggg-hourly') ?? $markets->first();
+    $request->validate(['route_capital'=>'sometimes|integer|between:1,1000000','route_slippage'=>'sometimes|numeric|between:0,99']);
+    $routeCapital=(int)$request->query('route_capital',10);
+    $routeSlippage=(float)$request->query('route_slippage',1);
+    $conversions=$market?app(App\Economy\ConversionAnalysis::class)->compare($market,$routeCapital,$routeSlippage/100):[];
     $wallet = null;
     $labels = app(MarketNames::class)->all();
     $unit = $labels[$market->denomination ?? ''] ?? ($market->denomination ?? '');
@@ -88,7 +92,7 @@ Route::get('/observatory', function (Request $request) {
     }
     $results = DB::table('evaluations')->join('signals', 'signals.id', '=', 'signal_id')->join('quotes', 'quotes.id', '=', 'quote_id')->select('source', 'league', 'origin', 'strategy', 'version', 'hours')->selectRaw('COUNT(*) as samples, AVG(adverse) as adverse, SUM(CASE WHEN within_entry_limit THEN 1 ELSE 0 END) as within_limit, COUNT(within_entry_limit) as priced_entries, AVG(movement) as mean_move, SUM(CASE WHEN target_seen THEN 1 ELSE 0 END) as hits')->groupBy('source', 'league', 'origin', 'strategy', 'version', 'hours')->orderBy('source')->orderBy('hours')->get();
 
-    return view('observatory', compact('brief', 'summary', 'crafts', 'labels', 'unit', 'results', 'wallet', 'market', 'markets', 'items', 'history', 'signals') + ['content' => DB::table('source_content')->latest('published_at')->limit(10)->get(), 'runs' => DB::table('provider_runs')->latest('id')->limit(5)->get()]);
+    return view('observatory', compact('routeCapital','routeSlippage','conversions','brief', 'summary', 'crafts', 'labels', 'unit', 'results', 'wallet', 'market', 'markets', 'items', 'history', 'signals') + ['content' => DB::table('source_content')->latest('published_at')->limit(10)->get(), 'runs' => DB::table('provider_runs')->latest('id')->limit(5)->get()]);
 })->middleware(OwnerAccess::class);
 
 Route::post('/observatory/wallet', function (Request $request) {
@@ -106,4 +110,7 @@ Route::post('/observatory/wallet', function (Request $request) {
 
     return back();
 })->middleware(OwnerAccess::class);
+require __DIR__.'/opportunities.php';
 require __DIR__.'/stash.php';
+require __DIR__.'/farming.php';
+Route::get('/operations', fn (App\Economy\Operations $operations)=>view('operations',$operations->snapshot()))->middleware(OwnerAccess::class);

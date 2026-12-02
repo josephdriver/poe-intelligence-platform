@@ -22,6 +22,7 @@ final class ExchangeDigest
         }
 
         return DB::transaction(function () use ($payload, $cursor, $league, $reference) {
+            app(ConversionAnalysis::class)->capture($payload['markets'],$league,CarbonImmutable::createFromTimestampUTC($cursor+3600)->toDateTimeString());
             $count = 0;
             foreach ($payload['markets'] as $market) {
                 if (($market['league'] ?? null) !== $league) {

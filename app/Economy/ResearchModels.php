@@ -36,7 +36,7 @@ final class ResearchModels
     }
 
     /** Directed rates are units received per unit spent. Limit each leg by its input capacity. */
-    public function cycles(array $edges, string $reference, float $capital): array
+    public function cycles(array $edges, string $reference, float $capital, bool $wholeUnits = false): array
     {
         if ($capital <= 0) {
             throw new InvalidArgumentException('Positive capital required.');
@@ -49,13 +49,17 @@ final class ResearchModels
             $graph[$edge['from']][] = $edge;
         }
         $routes = [];
-        $walk = function (array $path, float $amount) use (&$walk, &$routes, $graph, $reference, $capital) {
+        $walk = function (array $path, float $amount) use (&$walk, &$routes, $graph, $reference, $capital, $wholeUnits) {
             foreach ($graph[end($path)] ?? [] as $edge) {
                 if ($amount > $edge['capacity']) {
                     continue;
                 }
                 $next = $edge['to'];
                 $received = $amount * $edge['rate'] * (1 - $edge['slippage']);
+                if ($wholeUnits) {
+                    $received=floor($received);
+                    if ($received<1) continue;
+                }
                 if ($next === $reference && count($path) > 1 && $received > $capital) {
                     $routes[] = ['path' => [...$path, $next], 'gross_after_slippage' => $received, 'net' => null, 'gold' => null, 'execution' => 'Unverified'];
                 } elseif (count($path) < 3 && ! in_array($next, $path, true)) {

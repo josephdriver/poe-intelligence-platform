@@ -26,3 +26,37 @@ jobs:
           php artisan serve --port=8781 > /tmp/poe-web.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8781/up && break; sleep 1; done
           DISPOSABLE_DEMO=1 npx playwright test --workers=1
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: poe_test
+          POSTGRES_USER: qa
+          POSTGRES_PASSWORD: isolated-ci
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_DATABASE: poe_test
+      DB_USERNAME: qa
+      DB_PASSWORD: isolated-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, mbstring
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: composer install --no-interaction --prefer-dist
+      - run: npm ci && npm run build
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan test
+      - run: php artisan migrate --force && php tests/operations/concurrent-capital.php
