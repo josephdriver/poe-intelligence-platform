@@ -35,6 +35,7 @@ final class MarketPipelineTest extends TestCase
     public function test_history_catches_up_then_waits_at_the_feed_boundary(): void
     {
         $this->travelTo(CarbonImmutable::createFromTimestampUTC(36000));
+        DB::table('exchange_cursors')->insert(['stream' => hash('sha256', 'L|Ex'), 'cursor' => 0, 'updated_at' => now()]);
         Http::fake(['*' => Http::sequence()
             ->push(['next_change_id' => 3600, 'markets' => []])
             ->push(['next_change_id' => 7200, 'markets' => []])
@@ -56,6 +57,7 @@ final class MarketPipelineTest extends TestCase
 
     public function test_ggg_error_does_not_advance_cursor(): void
     {
+        $this->travelTo(CarbonImmutable::createFromTimestampUTC(3600));
         Http::fake(['*' => Http::sequence()->push(['next_change_id' => 3600, 'markets' => []])->push([], 503)]);
         $p = new ExchangePoller;
         $p->poll('L', 'Ex', 'test');
@@ -101,8 +103,8 @@ final class MarketPipelineTest extends TestCase
         $a = ['id' => 1, 'title' => 'Test', 'reason' => 'Test', 'capital' => 2, 'risk' => 'Test', 'expires' => 'Tomorrow'];
         $this->assertSame('quiet hours', $t->send($a));
         $this->travel(9)->hours();
-        $this->assertSame('sent',$t->send($a));
-        $this->assertSame('suppressed',$t->send($a));
+        $this->assertSame('sent', $t->send($a));
+        $this->assertSame('suppressed', $t->send($a));
         Http::assertSentCount(1);
     }
 }

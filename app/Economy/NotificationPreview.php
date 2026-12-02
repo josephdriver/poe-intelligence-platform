@@ -16,9 +16,22 @@ final class NotificationPreview
 
     public function observed(): array
     {
-        return DB::table('signals')->join('quotes', 'quotes.id', '=', 'quote_id')->where('source', 'ggg-hourly')->whereIn('status', ['Under validation', 'Available'])->where('review_at', '>', now())->orderByDesc('observed_at')->limit(25)->get(['signals.id', 'item', 'price', 'league', 'source', 'denomination', 'review_at', 'strategy'])->map(fn ($s) => [
-            'id' => $s->id, 'title' => $s->item, 'reason' => $s->strategy.' in the delayed GGG exchange digest.', 'capital' => (float) $s->price, 'unit' => $s->denomination, 'league' => $s->league, 'profit' => null, 'risk' => 'Manual bid, ask and size verification required.', 'expires' => $s->review_at,
-            'url' => url('/observatory').'?'.http_build_query(['league' => $s->league, 'source' => $s->source, 'denomination' => $s->denomination, 'item' => $s->item]),
-        ])->all();
+        $markets=DB::table('quotes')->where('source','ggg-hourly')->where('observed_at','>=',now()->subHours(2))->distinct()->get(['league','source','denomination']);
+        $labels=app(MarketNames::class)->all();
+        $result=[];
+        foreach($markets as $market) {
+            $wallet=DB::table('accounts')->where('league',PositionBook::accountKey($market))->first();
+            if (!$wallet) continue;
+            $summary=app(WalletSummary::class)->forMarket($market,$wallet);
+            foreach(app(MarketBrief::class)->candidates($market,$summary) as $s) {
+                if (!$s['affordable']) continue;
+                $result[]=['id'=>$s['id'],'suppression_key'=>implode('|',[$market->league,$market->source,$market->denomination,$s['item'],$s['strategy']]),
+                    'title'=>$labels[$s['item']]??$s['item'],'reason'=>$s['strategy'].' in the delayed GGG exchange digest.',
+                    'capital'=>$s['price'],'unit'=>$labels[$market->denomination]??$market->denomination,'league'=>$market->league,'profit'=>null,
+                    'risk'=>'Manual bid, ask and size verification required.','expires'=>$s['expiry'],
+                    'url'=>url('/observatory').'?'.http_build_query((array)$market+['item'=>$s['item']]).'#signal-'.$s['id']];
+            }
+        }
+        return $result;
     }
 }

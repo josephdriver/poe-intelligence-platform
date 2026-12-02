@@ -2,7 +2,9 @@
 
 use App\Economy\CatalystAnalysis;
 use App\Economy\CreatorDiscovery;
+use App\Economy\ExchangeHistory;
 use App\Economy\ExchangePoller;
+use App\Economy\MarketNames;
 use App\Economy\NinjaOverview;
 use App\Economy\NotificationPreview;
 use App\Economy\PaperEvaluator;
@@ -119,3 +121,17 @@ Artisan::command('community:youtube', function (YouTubeDiscovery $provider) {
     return (int) $failed;
 });
 Schedule::command('community:youtube')->everySixHours()->withoutOverlapping();
+
+Artisan::command('market:replay {from : UTC Unix timestamp} {hours} {league} {reference}', function (ExchangeHistory $history) {
+    $contact = config('market.contact');
+    if (! $contact) {
+        $this->error('Set MARKET_CONTACT before requesting historical data.');
+
+        return 1;
+    }
+    $count = $history->replay((int) $this->argument('from'), (int) $this->argument('hours'), $this->argument('league'), $this->argument('reference'), $contact);
+    $this->info("$count new official hourly quotes");
+});
+Artisan::command('market:names', function (MarketNames $names) {
+    $this->info($names->import().' published currency names available');
+});

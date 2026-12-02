@@ -17,9 +17,9 @@ final class TelegramAlerts
         // Keep the reservation on an ambiguous delivery timeout to avoid duplicates.
         $unit = $alert['unit'] ?? 'Ex';
         $scope = $alert['league'] ?? 'Synthetic replay';
-        $message = $scope.' · '.$alert['title']."\n".$alert['reason']."\nCapital: ".$alert['capital'].' '.$unit." · Net profit unknown\n".$alert['risk']."\nReview by ".$alert['expires']." UTC\n".($alert['url'] ?? url('/?signal='.$alert['id']));
+        $message = $scope.' · '.$alert['title']."\n".$alert['reason']."\nCapital: ".$alert['capital'].' '.$unit." · Net profit unknown\n".$alert['risk']."\nReview by ".$alert['expires']." UTC\n".($alert['url'] ?? url('/demo?signal='.$alert['id']));
 
-        return $this->deliver('signal:'.$alert['id'], $message, ['inline_keyboard' => [[['text' => 'Queue', 'callback_data' => 'queue:'.$alert['id']], ['text' => 'Dismiss', 'callback_data' => 'dismiss:'.$alert['id']]]]]);
+        return $this->deliver('signal:'.($alert['suppression_key']??$alert['id']), $message, ['inline_keyboard' => [[['text' => 'Queue', 'callback_data' => 'queue:'.$alert['id']], ['text' => 'Dismiss', 'callback_data' => 'dismiss:'.$alert['id']]]]]);
     }
 
     public function digest(array $alerts): string

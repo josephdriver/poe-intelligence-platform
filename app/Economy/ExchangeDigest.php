@@ -37,8 +37,12 @@ final class ExchangeDigest
                 $item = $pair[0] === $reference ? $pair[1] : $pair[0];
                 $volume = $market['volume_traded'][$item] ?? null;
                 $paid = $market['volume_traded'][$reference] ?? null;
-                if (! is_int($volume) || ! is_int($paid) || min($volume, $paid) <= 0) {
+                if (! is_int($volume) || ! is_int($paid) || min($volume, $paid) < 0) {
                     throw new UnexpectedValueException('Invalid traded quantities.');
+                }
+                if ($volume === 0 || $paid === 0) {
+                    // Stock can exist in a market with no completed exchange in this hour.
+                    continue;
                 }
                 $count += DB::table('quotes')->insertOrIgnore(['source' => 'ggg-hourly', 'league' => $league, 'item' => $item, 'category' => 'Exchange commodity', 'denomination' => $reference, 'observed_at' => CarbonImmutable::createFromTimestampUTC($cursor + 3600), 'price' => $paid / $volume, 'volume' => $volume]);
             }

@@ -13,15 +13,15 @@ final class ExchangePoller
     public function poll(string $league, string $reference, string $contact): int
     {
         $stream = hash('sha256', $league.'|'.$reference);
-        if (! Cache::add('exchange:request', true, 3600)) {
+        if (Cache::has('exchange:backoff') || ! Cache::add('exchange:request', true, 3600)) {
             return 0;
         }
-        $cursor = DB::table('exchange_cursors')->where('stream', $stream)->value('cursor');
-        $url = 'https://web.poecdn.com/api/currency-exchange/poe2';
+        $cursor = DB::table('exchange_cursors')->where('stream', $stream)->value('cursor') ?? now('UTC')->startOfHour()->subHour()->timestamp;
+        $url = ExchangeHistory::URL;
         try {
-            $response = Http::withUserAgent("WraeclastObservatory/0.2 ($contact)")->timeout(20)->get($cursor !== null ? "$url/$cursor" : $url);
+            $response = Http::withUserAgent("WraeclastObservatory/0.2 ($contact)")->timeout(20)->get("$url/$cursor");
             if ($response->status() === 429) {
-                Cache::put('exchange:request', true, max(3600, (int) $response->header('Retry-After')));
+                Cache::put('exchange:backoff', true, max(3600, (int) $response->header('Retry-After')));
             }
             $data = $response->throw()->json();
             if (! is_int($data['next_change_id'] ?? null) || ! is_array($data['markets'] ?? null)) {
@@ -32,7 +32,7 @@ final class ExchangePoller
                 $count = 0;
                 if ($cursor !== null && $cursor !== $data['next_change_id']) {
                     $count = app(ExchangeDigest::class)->store($data, (int) $cursor, $league, $reference);
-                    app(ObservedAnalysis::class)->ingestHour($league, $reference, CarbonImmutable::createFromTimestampUTC($data['next_change_id']));
+                    app(ObservedAnalysis::class)->ingestHour($league, $reference, CarbonImmutable::createFromTimestampUTC($data['next_change_id']), true);
                 }
                 DB::table('exchange_cursors')->updateOrInsert(compact('stream'), ['cursor' => $data['next_change_id'], 'updated_at' => now()]);
                 DB::table('provider_runs')->insert(['provider' => 'ggg-hourly', 'result' => 'OK', 'inserted' => $count, 'checked_at' => now()]);

@@ -42,3 +42,18 @@ Open http://127.0.0.1:8781/observatory to inspect the archived market and actual
 [Capability evidence](docs/research/API_CAPABILITIES.md) · [Architecture](docs/architecture/market-pipeline.md) · [Strategies](docs/strategies/evaluation.md) · [Private Coolify setup](docs/deployment/coolify.md) · [Recovery](docs/deployment/recovery.md) · [Screenshots](docs/screenshots)
 
 Personal stash at /stash records existing holdings, unknown or known unit cost, acquisition date and partial sales. Each confirmed sale credits its own market wallet. An archive mark is valued at the archived observation date. Manual lots have their own P&L view.
+
+## Live and historical exchange research
+Set MARKET_LEAGUE, MARKET_REFERENCE, MARKET_CONTACT and MARKET_ENABLED. New live streams begin with the most recently completed UTC hour. Existing cursors resume from their stored position. Run:
+```sh
+php artisan migrate --force
+php artisan market:names
+php artisan market:ingest
+php artisan schedule:work
+```
+The home route opens observed markets once provider data exists. The synthetic terminal remains at /demo. For a bounded historical backtest, run these commands separately from the scheduler:
+```sh
+php artisan market:replay 1783044000 32 "Runes of Aldur" Metadata/Items/Currency/CurrencyAddModToRare
+php artisan paper:evaluate
+```
+The replay reads up to 48 completed hourly digests per call. Completed file-cache pages can be reused for seven days. Repeating an import preserves stored quotes and decisions.

@@ -62,9 +62,10 @@ final class CatalystAnalysis
             return 0;
         }
         $markets = DB::table('quotes')->where(compact('league', 'source'))->whereBetween('observed_at', [$asOf->subHours(2), $asOf])->orderByDesc('observed_at')->get()->unique('item')->keyBy('item');
+        $labels = app(MarketNames::class)->all();
         $names = [];
         foreach ($markets as $id => $row) {
-            $label = config('market.aliases')[$id] ?? $id;
+            $label = $labels[$id] ?? $id;
             $names[$label] = $id;
         }
         $matches = $this->extract($content->title."\n".$content->body, array_keys($names));
@@ -77,7 +78,7 @@ final class CatalystAnalysis
             }
             $count += DB::transaction(function () use ($candidate, $q, $m, $content, $asOf) {
                 $identity = ['quote_id' => $q->id, 'strategy' => 'Corroborated item mention', 'version' => '1'];
-                $inserted = DB::table('signals')->insertOrIgnore($identity + ['detected_at' => $asOf, 'target' => $candidate->target, 'status' => 'Available', 'review_at' => $candidate->review_at]);
+                $inserted = DB::table('signals')->insertOrIgnore($identity + ['origin' => $q->source === 'fixture' ? 'retrospective' : 'observed', 'detected_at' => $asOf, 'target' => $candidate->target, 'status' => 'Available', 'review_at' => $candidate->review_at]);
                 DB::table('signal_evidence')->insertOrIgnore(['signal_id' => DB::table('signals')->where($identity)->value('id'), 'url' => $content->url, 'reason' => $m['excerpt'], 'risk' => 'A mention and a price dislocation do not establish demand. Verify current bids and source context.']);
 
                 return $inserted;

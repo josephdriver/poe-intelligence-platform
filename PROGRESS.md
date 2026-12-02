@@ -1,19 +1,19 @@
 # Development checkpoint
 ## Completed work and current milestone
-The historical portion of milestone 1 runs end to end. Current milestone work is verification of continuously updated market data and calibration against actual history. Milestones 2–6 have working slices. See ROADMAP.md for detailed acceptance gaps.
+Milestone 1 now runs end to end against current GGG and poe.ninja data. Current work is personalisation and prospective evaluation. Milestones 2–6 have working slices. See ROADMAP.md for detailed acceptance gaps.
 
 ## Working functionality
 - Demo league with 772 hourly observations, a reproducible discount strategy, a synthetic community source processed into a corroborated candidate, historical charts and risk-aware manual positions.
 - Observed markets browser at /observatory with real source links, denomination, timestamps, pagination, snapshot history, market candidates, recent releases and paper performance grouped by source and version.
 - League-specific capital, entry limits, aggregate commitment, progression level in demo settings, queue and dismissal, reservation checks, closed positions and realised/unrealised demo P&L.
 - Manual inventory lots, dated acquisition costs, partial sales and wallet credits. Optional Telegram send transport, owner callbacks, duplicate/cooldown suppression, daily summaries and UTC quiet hours. Local previews and deterministic extraction need no credentials.
-- Incremental paper evaluation by source preserves the detection horizon. Incomplete hourly paths and intra-hour community detections without a contemporaneous hourly entry are unscored.
+- Incremental paper evaluation by source preserves the detection horizon. Incomplete hourly paths are unscored. Intra-hour decisions use the next fully observed post-decision hourly reference.
 
 ## Verified integrations and test results
 Real historical import returned 446 quotes, 297 expired venue-gap candidates, zero duplicate quotes on replay. Real GitHub discovery returned 10 releases. The synthetic replay is a separate data source. PHPUnit passed 17 tests with 87 assertions. Two Chromium tests passed, including the full mobile manual trade journey. TypeScript and Vite passed. A private production Compose smoke test verified unauthenticated 401, authenticated page access, PostgreSQL seeding and pg_dump/pg_restore into an isolated database. CI is configured; hosted execution is unverified.
 
 ## External blockers and known limitations
-Both market hosts are reachable and GitHub write access is verified. Telegram credentials and a local model are absent. Real sends and model inference have not been exercised. The snapshot cannot establish execution or subsequent performance. GGG polling can remain behind the current league when starting at the earliest cursor. No public deployment was performed.
+Both market hosts are reachable and GitHub write access is verified. Telegram credentials and a local model are absent. Real sends and model inference have not been exercised. The historical Scout snapshot alone cannot establish post-detection performance. New GGG streams start at the last finished hour. No public deployment was performed.
 
 ## Resume development
 From a clean checkout follow README.md for runtime dependencies and the local .env. In the current Cloud checkout:
@@ -41,3 +41,7 @@ The GGG scheduler checks eligibility every five minutes. Each advancing historic
 
 ## Current-provider verification · 2026-12-02
 The Laravel poe.ninja collector stored 51 currency snapshots for Forbidden Rites in divine denomination. The observed explorer served this market. GGG returned HTTP 200 and advanced its initial cursor by 3,600 seconds; both early historical pages were empty. Nonempty GGG normalization and repeated current-market observations remain to be verified.
+
+## Official hourly validation
+Imported 24,523 GGG quotes across two bounded windows. Retrospective detection produced 482 candidates in the July window and nine in the December window. The July sample had 67 target touches across 427 one-hour observations and 84 across 143 six-hour observations. Coverage and sample selection differ by horizon. These are markouts, not fills.
+The private Cloud scheduler container poe-market-scheduler runs schedule:work against the shared workspace database, collecting Forbidden Rites prices using Exalted Orb as reference. No wallet balance or live game action has been assumed. To resume this environment run docker start poe-terminal-dev poe-market-scheduler, then open /observatory. See README for bounded replay and name import commands.
