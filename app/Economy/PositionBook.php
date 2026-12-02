@@ -44,7 +44,7 @@ final class PositionBook
             $reserved = (clone $positions)->where('status', 'Queued')->sum('price');
             if ($action === 'queue') {
                 $invested = (clone $positions)->join('trades', 'signals.id', '=', 'trades.signal_id')->where(['side' => 'buy', 'status' => 'Executed'])->sum('amount');
-                abort_if($s->price > $account->max_entry || $reserved + $s->price > $account->cash || $reserved + $invested + $s->price > $account->max_committed, 422, 'Capital limit reached.');
+                abort_if($s->price > min($account->max_entry, $account->cash * $account->position_percent / 100) || $reserved + $s->price > $account->cash || $reserved + $invested + $s->price > $account->max_committed, 422, 'Capital limit reached.');
                 abort_if((clone $positions)->where('item', $s->item)->whereIn('status', ['Queued', 'Executed'])->exists(), 409, 'Existing position in this item.');
             }
             if (in_array($action, ['buy', 'sell'], true)) {

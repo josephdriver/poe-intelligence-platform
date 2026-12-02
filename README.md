@@ -63,3 +63,5 @@ Use /opportunities/{id} for one observed candidate’s evidence, calculation, ex
 Search /markets by commodity name and save individual series to a personal watchlist. In the price-history chart, choose another commodity to view the historical same-hour exchange ratio, its 24-hour change and paired hourly-return correlation. Use /intelligence for source excerpts and per-creator paper outcomes.
 
 Use /queue to manage all observed reservations and positions. Historical seven-day results, sample counts and their limitations are in [the strategy evaluation notes](docs/strategies/evaluation.md).
+
+In observed Capital settings, choose a maximum percentage of cash per entry, minimum reported traded units, ranking priority and whether community evidence is required. Scheduled Telegram alerts additionally require a candidate detected during collection. Historical replay leads remain available for manual review.

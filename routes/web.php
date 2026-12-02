@@ -116,7 +116,8 @@ Route::get('/observatory', function (Request $request) {
 Route::post('/observatory/wallet', function (Request $request) {
     $scope = $request->validate(['league' => 'required|string|max:255', 'source' => 'required|in:ggg-hourly,scout-archive', 'denomination' => 'required|string|max:255']);
     abort_unless(DB::table('quotes')->where($scope)->exists(), 404);
-    $data = $request->validate(['cash' => 'required|numeric|decimal:0,4|min:0|max:1000000', 'max_entry' => 'required|numeric|min:0|max:1000000', 'max_committed' => 'required|numeric|min:0|max:1000000']);
+    $data = $request->validate(['cash' => 'required|numeric|decimal:0,4|min:0|max:1000000', 'max_entry' => 'required|numeric|min:0|max:1000000', 'max_committed' => 'required|numeric|min:0|max:1000000', 'position_percent' => 'sometimes|required|integer|between:1,100',
+        'rank_by'=>'sometimes|required|in:gap,capital,turnover,freshness','minimum_units'=>'sometimes|required|integer|between:0,1000000000','require_source'=>'sometimes|required|boolean']);
     $key = PositionBook::accountKey((object) $scope);
     DB::transaction(function () use ($key, $data, $scope) {
         DB::table('accounts')->insertOrIgnore(['league' => $key, 'level' => 1] + $data);

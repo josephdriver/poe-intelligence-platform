@@ -32,10 +32,16 @@ final class MarketBrief
             if (! in_array($s->status, ['Available', 'Under validation'], true) || $occupied->has($s->item) || ! $current->has($s->item) || $current[$s->item] > $s->price) {
                 continue;
             }
+            if ($wallet && ($s->volume < ($wallet['minimum_units'] ?? 0) || (($wallet['require_source'] ?? false) && $s->strategy !== 'Corroborated item mention'))) {
+                continue;
+            }
             $rows[$key] = ['id' => $s->id, 'item' => $s->item, 'price' => (float) $s->price, 'target' => (float) $s->target, 'strategy' => $s->strategy, 'volume' => (float) $s->volume,
-                'at' => $s->observed_at, 'expiry' => $s->review_at, 'gap' => 100 * ($s->target / $s->price - 1), 'affordable' => $wallet === null ? null : $s->price <= $wallet['entry_limit']];
+                'origin' => $s->origin, 'at' => $s->observed_at, 'expiry' => $s->review_at, 'gap' => 100 * ($s->target / $s->price - 1), 'affordable' => $wallet === null ? null : $s->price <= $wallet['entry_limit']];
         }
 
-        return collect($rows)->sortBy([['affordable', 'desc'], ['gap', 'desc'], ['volume', 'desc']])->take($limit)->values()->all();
+        $priority = match ($wallet['rank_by'] ?? 'gap') {
+            'turnover' => ['volume', 'desc'], 'freshness' => ['at', 'desc'], 'capital' => ['price', 'asc'], default => ['gap','desc'],
+        };
+        return collect($rows)->sortBy([['affordable', 'desc'], $priority, ['gap', 'desc'], ['volume', 'desc']])->take($limit)->values()->all();
     }
 }

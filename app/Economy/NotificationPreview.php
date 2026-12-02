@@ -24,7 +24,7 @@ final class NotificationPreview
             if (!$wallet) continue;
             $summary=app(WalletSummary::class)->forMarket($market,$wallet);
             foreach(app(MarketBrief::class)->candidates($market,$summary) as $s) {
-                if (!$s['affordable']) continue;
+                if (!$s['affordable'] || $s['origin'] !== 'observed') continue;
                 $result[]=['id'=>$s['id'],'suppression_key'=>implode('|',[$market->league,$market->source,$market->denomination,$s['item'],$s['strategy']]),
                     'title'=>$labels[$s['item']]??$s['item'],'reason'=>$s['strategy'].' in the delayed GGG exchange digest.',
                     'capital'=>$s['price'],'unit'=>$labels[$market->denomination]??$market->denomination,'league'=>$market->league,'profit'=>null,

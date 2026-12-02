@@ -12,7 +12,7 @@ final class WalletSummary
             ->where(['q.league' => $market->league, 'q.source' => $market->source, 'q.denomination' => $market->denomination]);
         $reserved = (float) (clone $positions)->where('status', 'Queued')->sum('q.price');
         $invested = (float) (clone $positions)->join('trades', 'signal_id', '=', 'signals.id')->where(['status' => 'Executed', 'side' => 'buy'])->sum('amount');
-        $limit = max(0, min($account->max_entry, $account->cash - $reserved, $account->max_committed - $reserved - $invested));
+        $limit = max(0, min($account->max_entry, $account->cash * $account->position_percent / 100, $account->cash - $reserved, $account->max_committed - $reserved - $invested));
 
         $scope = ['q.league' => $market->league, 'q.source' => $market->source, 'q.denomination' => $market->denomination];
         $lots = DB::table('stash_lots')->join('quotes as q', 'q.id', '=', 'stash_lots.quote_id')->where($scope);
@@ -30,6 +30,6 @@ final class WalletSummary
             $holdings += $quantity * $latest;
         }
 
-        return ['reserved' => $reserved, 'invested' => $invested, 'entry_limit' => $limit, 'portfolio' => $account->cash + $holdings, 'known_realised' => $closed + $knownSales, 'unknown_cost_sales' => (clone $sales)->whereNull('unit_cost')->count()];
+        return ['rank_by' => $account->rank_by, 'minimum_units'=>$account->minimum_units, 'require_source'=>(bool)$account->require_source, 'reserved' => $reserved, 'invested' => $invested, 'entry_limit' => $limit, 'portfolio' => $account->cash + $holdings, 'known_realised' => $closed + $knownSales, 'unknown_cost_sales' => (clone $sales)->whereNull('unit_cost')->count()];
     }
 }
