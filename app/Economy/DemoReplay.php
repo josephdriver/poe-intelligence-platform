@@ -34,20 +34,7 @@ final class DemoReplay
                     $history[] = $price;
                 }
             }
-            foreach (DB::table('signals')->join('quotes', 'quotes.id', '=', 'signals.quote_id')->where('source', 'fixture')->select('signals.id', 'quotes.*', 'signals.id as signal_id', 'target')->get() as $signal) {
-                foreach ([1, 6, 24, 72, 168] as $hours) {
-                    $end = CarbonImmutable::parse($signal->observed_at)->addHours($hours);
-                    if ($end->gt(self::END)) {
-                        continue;
-                    }
-                    $prices = DB::table('quotes')->where(['source' => $signal->source, 'league' => $signal->league, 'denomination' => $signal->denomination, 'item' => $signal->item])->where('observed_at', '>', $signal->observed_at)->where('observed_at', '<=', $end)->orderBy('observed_at')->pluck('price');
-                    if ($prices->count() !== $hours) {
-                        continue;
-                    }
-                    $change = fn ($p) => 100 * ($p / $signal->price - 1);
-                    DB::table('evaluations')->insertOrIgnore(['signal_id' => $signal->signal_id, 'hours' => $hours, 'movement' => $change($prices->last()), 'favourable' => max(0, $change($prices->max())), 'adverse' => min(0, $change($prices->min())), 'target_seen' => $prices->max() >= $signal->target]);
-                }
-            }
+            app(PaperEvaluator::class)->run('fixture',CarbonImmutable::parse(self::END,'UTC'));
         });
     }
 }

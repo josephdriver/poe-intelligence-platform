@@ -97,7 +97,7 @@ function Terminal({
     alerts,
 }: Props) {
     const [page, setPage] = useState("Overview"),
-        [selected, select] = useState<number | null>(null),
+        [selected, select] = useState<number | null>(()=>Number(new URLSearchParams(location.search).get("signal")) || null),
         [search, setSearch] = useState(""),
         [budget, setBudget] = useState(String(account.max_entry)),
         [error, setError] = useState("");
@@ -179,6 +179,7 @@ function Terminal({
             </header>
             <main>
                 <aside>
+                    <a href="/observatory">Observed markets ↗</a>
                     {[
                         "Overview",
                         "Opportunities",
@@ -467,6 +468,7 @@ function Terminal({
                                             max_entry: prefs.max_entry,
                                             max_committed: prefs.max_committed,
                                             level: prefs.level,
+                                            ...(prefs.cash!==account.cash?{cash:prefs.cash}:{}),
                                         });
                                     }}
                                 >
@@ -474,7 +476,7 @@ function Terminal({
                                         [
                                             "max_entry",
                                             "max_committed",
-                                            "level",
+                                            "level","cash",
                                         ] as const
                                     ).map((key, i) => (
                                         <p key={key}>
@@ -483,7 +485,7 @@ function Terminal({
                                                     [
                                                         "Maximum entry (Ex)",
                                                         "Maximum committed (Ex)",
-                                                        "Character level",
+                                                        "Character level","Available cash balance (Ex)",
                                                     ][i]
                                                 }{" "}
                                                 <input
