@@ -1,52 +1,45 @@
-# Development checkpoint
-## Completed work and current milestone
-Milestone 1 now runs end to end against current GGG and poe.ninja data. Current work is personalisation and prospective evaluation. Milestones 2–6 have working slices. See ROADMAP.md for detailed acceptance gaps.
+# Development checkpoint · 2026-12-02
+
+## Completed milestones and current work
+Milestone 1 passes on two observed market sources and a separately labelled seeded fixture. The community, manual execution, paper trading, advanced strategy and production milestones have working vertical slices. Current acceptance work is prospective validation with independent future observations and personal play outcomes. ROADMAP.md tracks the gaps.
 
 ## Working functionality
-- Demo league with 772 hourly observations, a reproducible discount strategy, a synthetic community source processed into a corroborated candidate, historical charts and risk-aware manual positions.
-- Observed markets browser at /observatory with real source links, denomination, timestamps, pagination, snapshot history, market candidates, recent releases and paper performance grouped by source and version.
-- League-specific capital, entry limits, aggregate commitment, progression level in demo settings, queue and dismissal, reservation checks, closed positions and realised/unrealised demo P&L.
-- Manual inventory lots, dated acquisition costs, partial sales and wallet credits. Optional Telegram send transport, owner callbacks, duplicate/cooldown suppression, daily summaries and UTC quiet hours. Local previews and deterministic extraction need no credentials.
-- Incremental paper evaluation by source preserves the detection horizon. Incomplete hourly paths are unscored. Intra-hour decisions use the next fully observed post-decision hourly reference.
+- The home page opens the observed dashboard after the first import. /demo always uses its fixed synthetic clock, 772 quotes and separate wallet.
+- /markets searches by name or upstream identifier and maintains per-market watchlists. /observatory charts historical prices, compares denominations in the same hour, ranks research leads, filters candidates and reconciles capital.
+- /opportunities/{id} preserves evidence, strategy version, instructions and paper outcomes. /queue shows reservations and open positions. Cash limits, same-item suppression and confirmed fills share a locked single-owner ledger. /stash records existing inventory, partial sales and premium/volume reviews.
+- /intelligence preserves published evidence and supports multiple attributed sources per signal. /farming ranks accessible content after three measured runs. /operations reports provider runs, worker and scheduler heartbeats, failed jobs and daily model usage.
+- Manual regular Liquid Emotion reforging comparisons use both legs of one official hour. Currency conversion scenarios account for slippage, whole units and historical capacity. Gold, available depth and net profit are unknown.
+- Paper evaluation scores every decision with a complete subsequent hourly path, including unseen, dismissed and expired decisions. Decisions made mid-hour use the first fully subsequent hour as reference. Retrospective and prospective records remain separate.
+- Telegram callbacks, suppression, quiet hours, daily summaries and previews work against test transport. AI is optional. Structured evidence validation, content deduplication, token accounting and budget reservations have automated coverage.
 
-## Verified integrations and test results
-Real historical import returned 446 quotes, 297 expired venue-gap candidates, zero duplicate quotes on replay. Real GitHub discovery returned 10 releases. The synthetic replay is a separate data source. PHPUnit passed 17 tests with 87 assertions. Two Chromium tests passed, including the full mobile manual trade journey. TypeScript and Vite passed. A private production Compose smoke test verified unauthenticated 401, authenticated page access, PostgreSQL seeding and pg_dump/pg_restore into an isolated database. CI is configured; hosted execution is unverified.
+## Verified integrations and validation
+- GGG’s official hourly endpoint returned trade quantities for both sides of currency pairs, including current and historical leagues. The live database has 26 Forbidden Rites hours and 6,026 Exalted-denominated GGG quotes in the original test window.
+- The poe.ninja Currency overview returned 51 current Forbidden Rites quotes. A hash-checked Scout community archive imported 446 historical quotes. The pinned Path of Building dataset supplied 448 currency names.
+- GitHub discovery collected ten releases and five recent merged planner changes. No current market candidate with corroborating real community evidence appeared in this sample.
+- SQLite and PostgreSQL tests, a competing-reservation and double-fill PostgreSQL race, TypeScript checking, Vite production build, and two Chromium journeys passed. Disposable browser database had zero trades before and two after the manual journey. The observed workspace had no trade entries. Five observed pages rendered without horizontal overflow at 390 and 1440 pixels. See docs/screenshots for screenshots.
+- Private Compose verification challenged unauthenticated requests, served the authenticated owner, and restored a PostgreSQL dump into an isolated database. Public production deployment requires owner approval.
 
-## External blockers and known limitations
-Both market hosts are reachable and GitHub write access is verified. Telegram credentials and a local model are absent. Real sends and model inference have not been exercised. The historical Scout snapshot alone cannot establish post-detection performance. New GGG streams start at the last finished hour. No public deployment was performed.
+## Outstanding blockers and next tasks
+1. Prospectively collect new hourly observations and compare performance by league, decision time, strategy and horizon. Completed past hours cannot establish prospective success. Avoid calibrating and scoring thresholds on the same window.
+2. Verify real personal capital and progression by configuring /observatory and /farming. Record actual holdings or fills only after the owner confirms them. Personally measured farming rates require a run history.
+3. Verify optional YouTube, Telegram and AI against owner-approved credentials or a configured local model. Default extraction and local previews are usable. Continue collecting source-linked future market evidence.
+4. Off-host recovery, uptime and resource consumption under long-lived production workloads require owner-approved infrastructure. The Cloud checkout runs on localhost; the observed environment has no HTTP preview port or SSH portal configured.
 
-## Resume development
-From a clean checkout follow README.md for runtime dependencies and the local .env. In the current Cloud checkout:
+## Resume
+Fresh install and private Compose commands are in README.md and docs/deployment/coolify.md. In this Cloud checkout:
 ```sh
 cd /workspace/poe-intelligence-platform
-docker exec -w /app poe-terminal-dev php artisan migrate --seed --force
-docker exec -w /app poe-terminal-dev php artisan market:archive
+docker start poe-terminal-dev poe-market-scheduler poe-market-worker
+docker exec -w /app poe-terminal-dev php artisan migrate --force
+docker exec -w /app poe-terminal-dev php artisan schedule:list
+docker exec -w /app poe-terminal-dev php artisan market:ingest
 docker exec -w /app poe-terminal-dev php artisan community:discover
+docker exec -w /app poe-terminal-dev php artisan community:analyse
 docker exec -w /app poe-terminal-dev php artisan paper:evaluate
 docker exec -w /app poe-terminal-dev php artisan test
-npm ci && npx tsc --noEmit && npm run build
-CHROMIUM_PATH=/usr/bin/chromium npx playwright test tests/browser/terminal.spec.ts
+npx tsc --noEmit && npm run build
 ```
-The local demo listens at http://127.0.0.1:8781. For a fresh disposable demo database, run the full browser suite with DISPOSABLE_DEMO=1 and TEST_URL pointing to that server. It records a purchase and sale.
+For browser tests, point TEST_URL at a separately seeded disposable server and set DISPOSABLE_DEMO=1. Run `npx playwright test --workers=1`. The cloud app currently binds to 127.0.0.1:8781. On a local install open http://127.0.0.1:8781 after starting the development server.
 
-## Next implementation tasks
-1. Validate the current adapters from a permitted host. Record a sequence of hourly digests, confirm cursor semantics and freshness, then enable opt-in scheduling.
-2. Test a real creator discovery against current market aliases. Validate optional local inference and capture false-positive examples.
-3. Reconcile mark-to-market totals across manual stash lots and opportunity-linked positions. Expand regression coverage for concurrent fills on PostgreSQL.
-4. Collect sufficient outcome observations for strategy calibration. Finish verified crafting inputs, capital-aware investment signals and progression recommendations.
-
-YouTube channel watchlists have a metadata-only adapter with mocked HTTP coverage. Live YouTube credentials, live Telegram delivery and real model outputs remain unverified. The final mobile browser run used a separate SQLite database and verified two ledger rows there. The main demo was checked for its original 60 Ex and empty trade ledger after an earlier browser run wrote two test fills to it.
-
-The GGG scheduler checks eligibility every five minutes. Each advancing historical page permits another request after five minutes. At the current boundary or after failure, the hourly cooldown applies. A longer upstream Retry-After on HTTP 429 takes precedence. Contract tests verified catch-up and idle behaviour. The private demo was restarted after the Cloud runtime resumed.
-
-## Current-provider verification · 2026-12-02
-The Laravel poe.ninja collector stored 51 currency snapshots for Forbidden Rites in divine denomination. The observed explorer served this market. GGG returned HTTP 200 and advanced its initial cursor by 3,600 seconds; both early historical pages were empty. Nonempty GGG normalization and repeated current-market observations remain to be verified.
-
-## Official hourly validation
-Imported 24,523 GGG quotes across two bounded windows. Retrospective detection produced 482 candidates in the July window and nine in the December window. The July sample had 67 target touches across 427 one-hour observations and 84 across 143 six-hour observations. Coverage and sample selection differ by horizon. These are markouts, not fills.
-The private Cloud scheduler container poe-market-scheduler runs schedule:work against the shared workspace database, collecting Forbidden Rites prices using Exalted Orb as reference. No wallet balance or live game action has been assumed. To resume this environment run docker start poe-terminal-dev poe-market-scheduler, then open /observatory. See README for bounded replay and name import commands.
-
-## Execution and operations checkpoint
-The observed feed and optional Telegram alerts link to /opportunities/{id}. Owners can dismiss leads before configuring a wallet. Queued and open holdings suppress repeated entries. The stash flags high-price, high-volume conditions in existing holdings. Farming uses the owner’s measured runs. Both scheduler and worker reported recent heartbeats in /operations. Whole-unit conversion scenarios now use historical GGG pair quantities. Optional budgeted model extraction passed simulated HTTP and failure tests. No paid call was made. SQLite and PostgreSQL suites each passed 24 tests and 125 assertions. The hosted browser journey passed on 0a45195.
-
-The live terminal now has market watchlists, feed filters, relative-currency comparisons, hourly-return correlations, permanent candidate details and per-publication evidence tracking. SQLite and PostgreSQL each passed 29 tests (148 assertions); a separate PostgreSQL process-contention check passed. Both Chromium browser journeys passed in an isolated database. Five observed pages were checked at 390 and 1440 pixels without horizontal overflow. Screenshots are under docs/screenshots.
+## Reproducible research result
+The July backfill completed with 114,082 GGG quotes across 200 consecutive Runes of Aldur hours and 8,844 retrospective decisions. Of 469 complete seven-day paths, 437 touched their historical target. See docs/strategies/evaluation.md for all five horizons and sample limitations. A separate calculation checked one seven-day outcome directly against 169 stored prices. No real trades were recorded. The final application suite passed 30 tests and 158 assertions on each database.

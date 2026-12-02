@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{$labels[$signal->item] ?? $signal->item}} · Opportunity research</title><link rel="stylesheet" href="/observatory.css"></head><body>
 @php($unit=$labels[$signal->denomination] ?? $signal->denomination)
-<header><a href="/observatory">Wraeclast Exchange Observatory</a><nav><a href="/stash">Personal stash</a><a href="/operations">System health</a></nav></header>
+<header><a href="/observatory">Wraeclast Exchange Observatory</a><nav><a href="/queue">Execution queue</a><a href="/stash">Personal stash</a><a href="/operations">System health</a></nav></header>
 <main><p>{{$signal->league}} · {{$signal->source}} · {{$signal->origin}}</p>
 <h1>{{$labels[$signal->item] ?? $signal->item}}</h1><p>{{$signal->strategy}} v{{$signal->version}} · {{$signal->status}} · review by {{$signal->review_at}} UTC</p>
 @if($errors->any())<p role="alert">{{$errors->first()}}</p>@endif

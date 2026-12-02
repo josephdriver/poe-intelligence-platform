@@ -19,3 +19,11 @@ Route::get('/opportunities/{id}', function (int $id) {
 
     return view('opportunity', compact('mentions', 'signal', 'current', 'scope', 'evidence', 'evaluations', 'fills', 'labels'));
 })->whereNumber('id')->middleware(OwnerAccess::class);
+
+Route::get('/queue', function () {
+    $positions = DB::table('signals')->join('quotes as q', 'quote_id', '=', 'q.id')
+        ->where('q.source', '!=', 'fixture')->whereIn('status', ['Queued', 'Executed'])
+        ->orderBy('review_at')->select(['signals.id','strategy','review_at','status','price','target','item','league','source','denomination','observed_at'])->get();
+    $entries = DB::table('trades')->whereIn('signal_id', $positions->pluck('id'))->where('side','buy')->pluck('amount','signal_id');
+    return view('queue', ['positions'=>$positions,'entries'=>$entries,'labels'=>app(MarketNames::class)->all()]);
+})->middleware(OwnerAccess::class);

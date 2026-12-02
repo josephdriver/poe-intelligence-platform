@@ -14,3 +14,16 @@ Production detection now records the time a digest was processed. Retrospective 
 **Owned holding review** requires a GGG observation within two hours, at least 18 previous hourly volumes in the preceding day, a price at least 15% above its historical median and volume at least 1.5 times its median. A review asks the owner to check a bid for stock already held. The owner supplies the quantity and net proceeds of each completed sale.
 
 **Farming journal** groups measured personal runs by market and activity. At least three comparable runs are needed before ranking. The rate is aggregate proceeds less setup costs divided by total time, so unsuccessful and unusually long runs count. Profile constraints determine which results can be shown.
+
+## Runes of Aldur replay · 3–11 July 2026
+The collector imported 200 consecutive official market hours (114,082 individual Exalted-denominated prices). Discount with turnover v1 generated 8,844 retrospective decisions. The denominator is the number of decisions with a complete price path at each horizon.
+
+|Horizon|Complete paths|Historical target reached|
+|---|---:|---:|
+|1 hour|8,792|1,559|
+|6 hours|8,550|5,254|
+|24 hours|7,603|6,712|
+|72 hours|5,447|5,073|
+|168 hours|469|437|
+
+The same item can generate decisions in adjacent hours. These observations overlap, and the seven-day result describes a smaller, earlier cohort of continuously traded items. A target touch can occur at any hourly average during the horizon. Executable entry, sale price, size, gold and realised profit remain unknown. Keep this window separate from prospective validation.

@@ -13,6 +13,11 @@ final class PositionBook
         return $quote->source === 'fixture' ? 'Demo' : 'market:'.hash('sha256', json_encode([$quote->league, $quote->source, $quote->denomination]));
     }
 
+    public static function adjustCash(string $wallet, float $delta): void
+    {
+        DB::update('UPDATE accounts SET cash = ROUND(cash + CAST(? AS DECIMAL(16,4)), 4) WHERE league = ?', [$delta, $wallet]);
+    }
+
     public function change(int $id, string $action, ?float $amount = null): void
     {
         DB::transaction(function () use ($id, $action, $amount) {
@@ -46,7 +51,7 @@ final class PositionBook
                 abort_unless($amount !== null && $amount > 0, 422);
                 abort_if($action === 'buy' && ($amount > $s->price || $amount > $account->cash), 422);
                 DB::table('trades')->insert(['signal_id' => $id, 'side' => $action, 'amount' => $amount, 'recorded_at' => now()]);
-                DB::table('accounts')->where('id', $account->id)->increment('cash', $action === 'buy' ? -$amount : $amount);
+                self::adjustCash($accountKey, $action === 'buy' ? -$amount : $amount);
             }
             $next = ['queue' => 'Queued', 'dismiss' => 'Dismissed', 'release' => $clock->gte($s->review_at) ? 'Expired' : 'Available', 'buy' => 'Executed', 'sell' => 'Closed'];
             DB::table('signals')->where('id',$id)->update(['status' => $next[$action]]);

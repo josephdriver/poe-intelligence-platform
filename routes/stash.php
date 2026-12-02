@@ -40,7 +40,7 @@ Route::middleware(OwnerAccess::class)->group(function () {
             DB::table('accounts')->insertOrIgnore(['league' => $wallet, 'cash' => 0, 'max_entry' => 0, 'max_committed' => 0, 'level' => 1]);
             DB::table('stash_sales')->insert($sale + ['lot_id' => $id, 'recorded_at' => now()]);
             DB::table('stash_lots')->where('id', $id)->decrement('remaining', $sale['quantity']);
-            DB::table('accounts')->where('league', $wallet)->increment('cash',$sale['proceeds']);
+            PositionBook::adjustCash($wallet, (float) $sale['proceeds']);
         });
 
         return redirect('/stash');
