@@ -68,3 +68,13 @@ The prior GGG timer collected the 23:00 UTC digest at 23:50. A successful bounda
 
 ## Telegram-first workflow
 Owner-only private webhook commands now support the session shortlist, evidence, queue, release, dismiss, stash lookup, read-only listing drafts and recording completed manual trades. Received Telegram update IDs make ledger writes replay-safe. Web and chat share the stash sale transaction and one-unit position ledger. Market alerts include official verification and dashboard links; build briefs include guide citations. Listing execution remains manual. Slack integration and live bot verification are outstanding; no messages were sent to an external chat during verification.
+
+## Practice character · 2026-12-03
+
+Added a read-only six-lot stash exercise at /practice and a JSON report via `php artisan practice:evaluate`. The level 72 bow Ranger, starting cash, holdings and effort threshold are synthetic. A public stash crop supplied an item example. An individual stash with verified Forbidden Rites provenance remains outstanding (see docs/research/API_CAPABILITIES.md).
+
+First run on the official Forbidden Rites hour ending after 2026-12-02 23:00 UTC: one Orb of Annulment marked at 85.31 Ex, with historical whole-unit comparisons of 85 Ex direct or 97 Ex through three Chaos Orbs. These are completed-hour ratios. Both bids, fees and depth require an in-game check. Six surplus Diluted Liquid Ire had a combined mark of 0.43 Ex and the two-batch reforge advantage was just 0.24 Ex before costs. The practice character defers that action. Four waystones remain reserved, and the rare bow requires roll comparison. The assumed 35 Ex starting cash leaves 15 Ex after the upgrade reserve and caps one entry at 5 Ex. Possible sale proceeds do not enter the budget.
+
+Resume with `php artisan practice:evaluate`, then open /practice. The result moves with newly ingested hours. The saved example is in docs/screenshots/practice-stash.png. Next evaluate the same held stack at consecutive future play sessions and compare waiting with a manual sale. Same-hour route advantages need independent follow-up before weighting their usefulness for alerts.
+
+Verification for this checkpoint: 44 PHP tests passed (257 assertions), TypeScript and Vite passed, and Chromium opened all six holdings from the stash navigation with no horizontal overflow at 390 pixels.

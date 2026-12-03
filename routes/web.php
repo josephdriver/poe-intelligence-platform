@@ -17,6 +17,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 Route::middleware(OwnerAccess::class)->group(function () {
+    Route::get('/practice', fn (App\Economy\PracticeStash $practice) => view('practice', $practice->evaluate()));
     Route::get('/{demo?}', function () {
         if (request()->is('/') && DB::table('quotes')->where('source', '!=', 'fixture')->exists()) {
             return redirect('/observatory');

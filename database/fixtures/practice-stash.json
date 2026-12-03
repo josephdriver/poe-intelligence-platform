@@ -1,0 +1,18 @@
+{
+    "name": "First maps",
+    "character": "Level 72 bow Ranger, entering early maps with a self-found bow",
+    "schedule": "Two hours per session, three or four nights a week",
+    "cash": 35,
+    "upgrade_reserve": 20,
+    "entry_limit": 5,
+    "minimum_extra_for_another_step": 1,
+    "bench": true,
+    "lots": [
+        {"name": "Orb of Annulment", "key": "CurrencyRemoveMod", "owned": 1, "keep": 0},
+        {"name": "Chaos Orb", "key": "CurrencyRerollRare", "owned": 3, "keep": 1},
+        {"name": "Regal Orb", "key": "CurrencyUpgradeMagicToRare", "owned": 12, "keep": 4},
+        {"name": "Diluted Liquid Ire", "key": "DistilledEmotion1", "owned": 7, "keep": 1},
+        {"name": "Waystones for the next session", "key": null, "owned": 4, "keep": 4},
+        {"name": "Spare rare bow", "key": null, "owned": 1, "keep": 0}
+    ]
+}

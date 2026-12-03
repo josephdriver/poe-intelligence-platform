@@ -192,3 +192,7 @@ Artisan::command('guides:discover',function(App\Economy\GuideFeeds $feeds){
     return (int)$failed;
 });
 if(config('market.guide_feeds')) Schedule::command('guides:discover')->everySixHours()->withoutOverlapping();
+
+Artisan::command('practice:evaluate', function (App\Economy\PracticeStash $practice) {
+    $this->line(json_encode($practice->evaluate(), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+});
