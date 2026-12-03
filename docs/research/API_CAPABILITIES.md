@@ -52,3 +52,9 @@ The screenshot is cited by reference, without copying the image or polling any p
 The [author's accompanying test](https://github.com/StashOfExile/StashOfExile2/blob/7c328b04e47a926e17e75448328bf33ade40aa2d/tests/test_stash_currency_misses.py) identifies the strip as the owner's own currency tab and gives the six expected counts. Only the first stack is explicitly named in that test.
 
 On 2026-12-03, replaying the official GGG digests for the hours ending 23:00 UTC on November 30 and December 1 populated the pair quantities needed for the Forbidden Rites practice comparison. The December 2 observation was already stored. These are aggregate completed trades per hour. Neither simultaneity nor executable bids can be established from these responses.
+
+### Official developer reference checked 2026-12-03
+
+The official API reference lists “Account Stashes (PoE1 only)”, “Guild Stashes (PoE1 only)” and “Public Stashes (PoE1 only)” in its API index. It separately documents Account Characters and Currency Exchange. The published reference provides no PoE 2 operation for placing an item in a merchant tab, setting a sale price or submitting a listing. The platform can prepare the listing details for the owner to enter in game. [GGG API reference](https://www.pathofexile.com/developer/docs/reference)
+
+This dated excerpt was verified through the web research connector. Direct HTTPS from the project shell still receives a proxy CONNECT 403. To enable live rechecks from this environment, its restricted outbound host list needs `www.pathofexile.com`. The attempted host addition was not approved. No account credentials are needed to read this documentation.
