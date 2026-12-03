@@ -87,4 +87,4 @@ Run `php artisan practice:evaluate` to see all checkpoints. To recover a missed 
 
 Verification: 45 PHP tests passed (264 assertions), TypeScript and Vite passed, and Chromium rendered all six checkpoints at a 390-pixel viewport.
 
-On December 3 the official GGG API index was rechecked through the web connector. The dated stash and listing findings are saved in docs/research/API_CAPABILITIES.md for offline use. Direct shell retrieval still requires an environment grant for www.pathofexile.com.
+On December 3 the official GGG API index was rechecked through the web connector. The dated stash and listing findings are saved in docs/research/API_CAPABILITIES.md for offline use. Following the host grant, the project shell fetched the official reference directly and verified its stash sections. The local snapshot path and digest are recorded alongside the findings.
