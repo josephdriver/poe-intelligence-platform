@@ -196,3 +196,17 @@ if(config('market.guide_feeds')) Schedule::command('guides:discover')->everySixH
 Artisan::command('practice:evaluate', function (App\Economy\PracticeStash $practice) {
     $this->line(json_encode($practice->evaluate(), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
 });
+
+Artisan::command('research:inbox', function (App\Economy\ResearchReview $review) {
+    $this->line(json_encode((object) $review->pending(), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+});
+
+Artisan::command('research:review', function (App\Economy\ResearchReview $review) {
+    $json = stream_get_contents(STDIN, 8193);
+    if (strlen($json) > 8192) {
+        $this->error('Review exceeds 8 KiB.');
+        return 1;
+    }
+    $review->record(json_decode($json, true, flags: JSON_THROW_ON_ERROR));
+    $this->info('Review recorded.');
+});

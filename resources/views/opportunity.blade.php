@@ -4,6 +4,7 @@
 <main><p>{{$signal->league}} · {{$signal->source}} · {{$signal->origin}}</p>
 <h1>{{$labels[$signal->item] ?? $signal->item}}</h1><p>{{$signal->strategy}} v{{$signal->version}} · {{$signal->status}} · review by {{$signal->review_at}} UTC</p>
 @if($errors->any())<p role="alert">{{$errors->first()}}</p>@endif
+@if($review)<h2>Codex research note</h2><p>Guide role: {{$review->role}} · reviewed {{$review->reviewed_at}} UTC. {{$review->verification}}</p>@if($review->url)<a href="{{$review->url}}">Read the source</a>@endif @endif
 <h2>Evidence and calculation</h2>
 <p>Entry ceiling {{number_format($signal->price,4)}} {{$unit}} per unit at {{$signal->observed_at}} UTC.
 Historical comparison {{number_format($signal->target,4)}} {{$unit}}, a {{number_format(100*($signal->target/$signal->price-1),1)}}% gap. Net profit, fill probability and holding time are unknown.</p>
