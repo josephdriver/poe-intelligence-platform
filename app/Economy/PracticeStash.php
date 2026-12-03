@@ -43,6 +43,7 @@ final class PracticeStash
         }
         unset($profile['lots']);
         return ['profile' => $profile, 'league' => $league, 'source' => 'ggg-hourly',
+            'route_review' => app(PracticeRouteReview::class)->sessions((string) $league),
             'available' => $profile['cash'] - $profile['upgrade_reserve'],
             'max_entry' => min($profile['entry_limit'], $profile['cash'] - $profile['upgrade_reserve']),
             'lots' => collect($lots)->sortByDesc(fn ($lot) => $lot['fresh'] ? $lot['surplus_mark'] : -1)->values()->all()];

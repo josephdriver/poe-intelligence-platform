@@ -17,4 +17,17 @@
 @endif
 @else <p>Reference value unknown.</p> @endif
 </article>
-@endforeach</main></body></html>
+@endforeach
+@if($route_review)
+<section><h2>Would the same swap still be worth checking next session?</h2>
+<p>{{$route_review['case']['label']}} · {{$league}} · 23:00 UTC checkpoints. The original observation fixes the route. Earlier evenings give historical context. Later evenings test how long the advantage lasted.</p>
+@foreach($route_review['rows'] as $row)
+<article><strong>{{$row['at']}} UTC · {{$row['day'] < 0 ? 'Historical context' : ($row['day'] === 0 ? 'Original observation' : 'Follow-up')}}</strong>
+@if($row['status'] === 'Observed')
+<p>Direct {{$row['direct']}} Ex · via {{$row['middle']}} Chaos: {{$row['out']}} Ex · difference {{sprintf('%+d', $row['extra'])}} Ex before costs.</p>
+@else <p>{{$row['status']}}.</p> @endif
+</article>
+@endforeach
+<p>These estimates use whole units and completed-hour volumes. Bids, gold costs and fills are unverified.</p></section>
+@endif
+</main></body></html>

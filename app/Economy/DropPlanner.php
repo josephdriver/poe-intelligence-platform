@@ -31,14 +31,10 @@ final class DropPlanner
                 'gain' => $batches * $recipe['margin'], 'break_even' => $recipe['cost']];
         }
 
-        $edges = [];
-        foreach (DB::table('exchange_pairs')->where(['league' => $quote->league, 'observed_at' => $mark->observed_at])->get() as $p) {
-            $edges[$p->base][$p->quote] = [$p->base_units, $p->quote_units];
-            $edges[$p->quote][$p->base] = [$p->quote_units, $p->base_units];
-        }
+        $edges = HourlyExchange::edges($quote->league, $mark->observed_at);
         $start = $quote->item;
         $end = $quote->denomination;
-        $direct = $this->received($units, $edges[$start][$end] ?? null);
+        $direct = HourlyExchange::received($units, $edges[$start][$end] ?? null);
         $plan['direct'] = $direct;
         if (! $direct) {
             return $plan;
@@ -47,8 +43,8 @@ final class DropPlanner
             if ($via === $end) {
                 continue;
             }
-            $middle = $this->received($units, $first);
-            $out = $middle ? $this->received($middle, $edges[$via][$end] ?? null) : null;
+            $middle = HourlyExchange::received($units, $first);
+            $out = $middle ? HourlyExchange::received($middle, $edges[$via][$end] ?? null) : null;
             if ($out !== null && $out > $direct) {
                 $plan['routes'][] = ['via' => $via, 'middle' => $middle, 'out' => $out, 'extra' => $out - $direct];
             }
@@ -58,12 +54,4 @@ final class DropPlanner
         return $plan;
     }
 
-    private function received(int $units, ?array $edge): ?int
-    {
-        if (! $edge || $units > $edge[0]) {
-            return null;
-        }
-
-        return (int) floor($units * $edge[1] / $edge[0]);
-    }
 }

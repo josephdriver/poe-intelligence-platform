@@ -78,3 +78,11 @@ First run on the official Forbidden Rites hour ending after 2026-12-02 23:00 UTC
 Resume with `php artisan practice:evaluate`, then open /practice. The result moves with newly ingested hours. The saved example is in docs/screenshots/practice-stash.png. Next evaluate the same held stack at consecutive future play sessions and compare waiting with a manual sale. Same-hour route advantages need independent follow-up before weighting their usefulness for alerts.
 
 Verification for this checkpoint: 44 PHP tests passed (257 assertions), TypeScript and Vite passed, and Chromium opened all six holdings from the stash navigation with no horizontal overflow at 390 pixels.
+
+### Fixed-route evening comparison · 2026-12-03
+
+The practice page and JSON report now compare one Orb of Annulment exchanged directly into Exalted Orbs or through Chaos Orbs. The originally observed league, route and quantity are fixed. At 23:00 UTC the direct / two-leg results were 52 / 67 Ex on November 30, 76 / 66 Ex on December 1 and 85 / 97 Ex on December 2. First prospective 24-hour checkpoint is December 3 at 23:00 UTC, followed by 48 and 72 hours. Revisiting the page after scheduled ingestion evaluates these checkpoints. Missing exact-hour data stays unknown. Notification settings have not been tuned from this sample.
+
+Run `php artisan practice:evaluate` to see all checkpoints. To recover a missed hour, run `php artisan market:replay START 1 "Forbidden Rites" Metadata/Items/Currency/CurrencyAddModToRare` with START equal to the Unix timestamp for the hour beginning at 22:00 UTC on that date.
+
+Verification: 45 PHP tests passed (264 assertions), TypeScript and Vite passed, and Chromium rendered all six checkpoints at a 390-pixel viewport.
