@@ -60,3 +60,5 @@ Markets and Stash now link to a planner that starts with a specific item and act
 Resume with `php artisan migrate --force`, `php artisan guides:discover`, `php artisan guides:evaluate`, and `php artisan alerts:session --preview`. Configure an expressly permitted publisher feed or use the manual reference form/import. Network access to Maxroll and Icy Veins was denied and the requested grant was not approved. No live guide, popularity claim or publisher feed endpoint was fabricated. No real Telegram message was sent.
 
 Verified 38 application tests with 214 assertions, TypeScript checks, Vite build, and HTTP 200 without horizontal overflow at 390 and 1440 pixels. Feed tests cover discovery, six-hour cooldown, withdrawal of revised item requirements, corroboration, retained paper evidence, wallet caps and duplicate Telegram delivery through a simulated transport.
+
+Build predictions now also record 72-hour movement, which spans a typical gap between play nights. The history view preserves the cited evidence even if a later guide update withdraws the dependency. The two horizons are evaluated independently, including losses and missing observations.

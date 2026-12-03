@@ -94,18 +94,20 @@ final class BuildResearch
             DB::table('build_predictions')->insertOrIgnore(['identity' => $id, 'league' => $league, 'build' => $row['build'], 'item' => $row['item'],
                 'quote_id' => $row['mark']->id, 'detected_at' => $clock, 'evidence' => json_encode($refs, JSON_THROW_ON_ERROR)]);
         }
-        DB::table('build_predictions')->where('league', $league)->whereNull('evaluated_at')->where('detected_at', '<=', $clock->subDay())->chunkById(100, function ($batch) use ($clock) {
-            foreach ($batch as $p) {
-                $base = DB::table('quotes')->where('id', $p->quote_id)->first();
-                $due = CarbonImmutable::parse($p->detected_at, 'UTC')->addDay();
-                $end = $due->addHours($base->source === 'ggg-hourly' ? 2 : 6);
-                $q = DB::table('quotes')->where(['league' => $base->league, 'item' => $base->item, 'source' => $base->source, 'denomination' => $base->denomination])
-                    ->whereBetween('observed_at', [$due, $end->min($clock)])->orderBy('observed_at')->first();
-                if ($q || $clock->gte($end)) {
-                    DB::table('build_predictions')->where('id', $p->id)->update(['evaluated_at' => $clock, 'movement_24h' => $q ? 100 * ($q->price / $base->price - 1) : null]);
+        foreach ([24 => 'evaluated_at', 72 => 'evaluated_72h_at'] as $hours => $evaluationColumn) {
+            DB::table('build_predictions')->where('league', $league)->whereNull($evaluationColumn)->where('detected_at', '<=', $clock->subHours($hours))->chunkById(100, function ($batch) use ($clock, $hours, $evaluationColumn) {
+                foreach ($batch as $p) {
+                    $base = DB::table('quotes')->where('id', $p->quote_id)->first();
+                    $due = CarbonImmutable::parse($p->detected_at, 'UTC')->addHours($hours);
+                    $end = $due->addHours($base->source === 'ggg-hourly' ? 2 : 6);
+                    $q = DB::table('quotes')->where(['league' => $base->league, 'item' => $base->item, 'source' => $base->source, 'denomination' => $base->denomination])
+                        ->whereBetween('observed_at', [$due, $end->min($clock)])->orderBy('observed_at')->first();
+                    if ($q || $clock->gte($end)) {
+                        DB::table('build_predictions')->where('id', $p->id)->update([$evaluationColumn => $clock, 'movement_'.$hours.'h' => $q ? 100 * ($q->price / $base->price - 1) : null]);
+                    }
                 }
-            }
-        });
+            });
+        }
     }
 
     /** Discover referenced pages without fetching or republishing publisher content. */

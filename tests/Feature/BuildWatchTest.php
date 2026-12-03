@@ -60,6 +60,10 @@ final class BuildWatchTest extends TestCase
         $this->assertDatabaseHas('build_predictions', ['movement_24h' => 50]);
         DB::table('stash_lots')->insert(['quote_id' => $q, 'quantity' => 1, 'remaining' => 1, 'acquired_on' => now()->toDateString()]);
         $this->assertStringContainsString('owned holding', $brief->lines($prefs)[0]);
+        $this->travel(48)->hours();
+        $this->quote(now(), 0.8);
+        $svc->evaluate('Test');
+        $this->assertDatabaseHas('build_predictions', ['movement_24h' => 50, 'movement_72h' => -20]);
     }
 
     public function test_opt_in_feed_matches_only_named_current_season_required_items(): void
