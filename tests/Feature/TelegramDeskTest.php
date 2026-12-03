@@ -38,5 +38,8 @@ final class TelegramDeskTest extends TestCase
         $this->assertStringContainsString('exceeds', $desk->command("/listing $lot 3 2.5"));
         $this->assertStringContainsString('Gross if all sell: 5 divine', $desk->command("/listing $lot 2 2.5"));
         $this->assertDatabaseCount('stash_sales', 0);
+        $this->assertStringContainsString('total net proceeds 4.8 divine', $desk->command("/stash_sold $lot 2 4.8"));
+        $this->assertDatabaseHas('stash_lots', ['id' => $lot, 'remaining' => 0]);
+        $this->assertDatabaseHas('accounts', ['cash' => 4.8]);
     }
 }
