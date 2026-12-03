@@ -94,7 +94,7 @@ Artisan::command('market:ninja', function (NinjaOverview $provider) {
     $this->info("$count new currency snapshots");
 });
 if (config('market.ninja_enabled')) {
-    Schedule::command('market:ninja')->hourly()->withoutOverlapping();
+    Schedule::command('market:ninja')->everyTenMinutes()->withoutOverlapping();
 }
 Artisan::command('alerts:digest', function (TelegramAlerts $telegram, NotificationPreview $preview) {
     $sessionLeagues=DB::table('session_briefs')->pluck('league');
@@ -141,9 +141,14 @@ Artisan::command('market:names', function (MarketNames $names) {
 });
 Schedule::call(fn()=>App\Economy\Operations::heartbeat('scheduler'))->everyMinute();
 
-Artisan::command('market:uniques', function (App\Economy\UniqueOverview $provider) {
+Artisan::command('market:uniques {--scheduled}', function (App\Economy\UniqueOverview $provider) {
     $failed = false;
-    foreach ($provider::TYPES as $type) {
+    $types=$provider::TYPES;
+    if ($this->option('scheduled')) {
+        $slot=intdiv(now('UTC')->timestamp,120) % count($types);
+        $types=[$types[$slot]];
+    }
+    foreach ($types as $type) {
         try {
             $this->info($type.' '.$provider->poll((string)config('market.league'), $type, (string)config('market.contact')));
         } catch (Throwable $error) {
@@ -154,7 +159,7 @@ Artisan::command('market:uniques', function (App\Economy\UniqueOverview $provide
     return (int)$failed;
 });
 if (config('market.ninja_enabled')) {
-    Schedule::command('market:uniques')->everySixHours()->withoutOverlapping();
+    Schedule::command('market:uniques --scheduled')->everyTwoMinutes()->withoutOverlapping();
 }
 
 Artisan::command('guides:import {file}', function (App\Economy\BuildResearch $research) {

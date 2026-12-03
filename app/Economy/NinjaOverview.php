@@ -2,9 +2,7 @@
 
 namespace App\Economy;
 
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use UnexpectedValueException;
 
 final class NinjaOverview
@@ -14,22 +12,13 @@ final class NinjaOverview
     public function poll(string $league, string $category, string $contact): int
     {
         $key = 'ninja:'.hash('sha256', $league.'|'.$category);
-        if (! Cache::add("$key:cooldown", true, 3600)) {
-            return 0;
-        }
+        $polling = app(NinjaPolling::class);
         try {
-            $request = Http::withUserAgent("WraeclastObservatory/0.2 ($contact)")->timeout(20);
-            if ($etag = Cache::get("$key:etag")) {
-                $request = $request->withHeaders(['If-None-Match' => $etag]);
-            }
-            $response = $request->get(self::URL, ['league' => $league, 'type' => $category]);
-            if ($response->status() === 304) {
+            $response = $polling->get($key, 'ninja-overview', self::URL, ['league' => $league, 'type' => $category], $contact, 600);
+            if (! $response) {
                 return 0;
             }
-            if ($response->status() === 429) {
-                Cache::put("$key:cooldown", true, max(3600, (int) $response->header('Retry-After')));
-            }
-            $body = $response->throw()->json();
+            $body = $response->json();
             $reference = $body['core']['primary'] ?? null;
             if (! is_string($reference) || ! $reference || ! is_array($body['lines'] ?? null)) {
                 throw new UnexpectedValueException('Unknown economy response shape.');
@@ -49,9 +38,7 @@ final class NinjaOverview
 
                 return $count;
             });
-            if ($etag = $response->header('ETag')) {
-                Cache::put("$key:etag", $etag, 604800);
-            }
+            $polling->committed($key, $response);
 
             return $count;
         } catch (\Throwable $error) {

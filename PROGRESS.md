@@ -62,3 +62,6 @@ Resume with `php artisan migrate --force`, `php artisan guides:discover`, `php a
 Verified 38 application tests with 214 assertions, TypeScript checks, Vite build, and HTTP 200 without horizontal overflow at 390 and 1440 pixels. Feed tests cover discovery, six-hour cooldown, withdrawal of revised item requirements, corroboration, retained paper evidence, wallet caps and duplicate Telegram delivery through a simulated transport.
 
 Build predictions now also record 72-hour movement, which spans a typical gap between play nights. The history view preserves the cited evidence even if a later guide update withdraws the dependency. The two horizons are evaluated independently, including losses and missing observations.
+
+## Price acquisition cadence · 3 December 2026
+The prior GGG timer collected the 23:00 UTC digest at 23:50. A successful boundary check now schedules the next eligible check for five minutes past the next UTC hour. Backlog pages retain their five-minute spacing. The active Cloud scheduler lists currency checks every ten minutes and one rotating unique category every two minutes (sixteen minutes per category). Health distinguishes unchanged checks from new snapshots. Guide paper evaluation and owner notification schedules are separate. Verify with `php artisan schedule:list`, `php artisan test` and /operations.

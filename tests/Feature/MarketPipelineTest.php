@@ -20,13 +20,13 @@ final class MarketPipelineTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_conditional_currency_overview_and_hourly_cooldown(): void
+    public function test_conditional_currency_overview_and_ten_minute_cooldown(): void
     {
         Http::fake([NinjaOverview::URL.'*' => Http::sequence()->push(['core' => ['primary' => 'chaos'], 'lines' => [['id' => 'exalt', 'primaryValue' => 3.4]]], 200, ['ETag' => '"v1"'])->push(null, 304)]);
         $p = new NinjaOverview;
         $this->assertSame(1, $p->poll('L', 'Currency', 'test'));
         $this->assertSame(0, $p->poll('L', 'Currency', 'test'));
-        $this->travel(61)->minutes();
+        $this->travel(10)->minutes();
         $this->assertSame(0, $p->poll('L', 'Currency', 'test'));
         Http::assertSent(fn ($r) => $r->hasHeader('If-None-Match', '"v1"'));
         $this->assertDatabaseHas('quotes', ['denomination' => 'chaos', 'volume' => null, 'price' => 3.4]);
@@ -61,7 +61,7 @@ final class MarketPipelineTest extends TestCase
         Http::fake(['*' => Http::sequence()->push(['next_change_id' => 3600, 'markets' => []])->push([], 503)]);
         $p = new ExchangePoller;
         $p->poll('L', 'Ex', 'test');
-        $this->travel(61)->minutes();
+        $this->travel(66)->minutes();
         try {
             $p->poll('L', 'Ex', 'test');
             $this->fail();

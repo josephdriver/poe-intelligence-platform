@@ -43,6 +43,9 @@ final class ExchangePoller
             // Only shorten the cooldown when the feed advanced and another completed hour exists.
             if (($cursor === null || $next !== (int) $cursor) && $next < now('UTC')->startOfHour()->timestamp) {
                 Cache::put('exchange:request', true, 300);
+            } else {
+                // Completed data is hourly. A late poll should not shift the next poll by another hour.
+                Cache::put('exchange:request', true, now('UTC')->startOfHour()->addHour()->addMinutes(5));
             }
 
             return $inserted;
