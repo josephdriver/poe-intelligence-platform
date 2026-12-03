@@ -88,3 +88,9 @@ Run `php artisan practice:evaluate` to see all checkpoints. To recover a missed 
 Verification: 45 PHP tests passed (264 assertions), TypeScript and Vite passed, and Chromium rendered all six checkpoints at a 390-pixel viewport.
 
 On December 3 the official GGG API index was rechecked through the web connector. The dated stash and listing findings are saved in docs/research/API_CAPABILITIES.md for offline use. Following the host grant, the project shell fetched the official reference directly and verified its stash sections. The local snapshot path and digest are recorded alongside the findings.
+
+## Community evidence extraction · 2026-12-03
+
+New community evidence records whether a validated model response or deterministic item-name matching supplied its excerpt. Both the intelligence feed and the opportunity detail expose this provenance. Legacy rows retain unknown provenance. Exact name matching prefers the full variant, checks word boundaries and retains nearby context, including qualifications before the item name. Prices, turnover, swap proceeds and paper outcomes continue to come from observed data and arithmetic.
+
+At about 05:00 UTC the local database had no recorded model extractions. Fifteen Forbidden Rites signals detected prospectively had a completed one-hour evaluation and six touched their target. These observations do not establish fills, net returns or a sample covering the owner's longer play intervals. Continue collecting 24- and 72-hour outcomes and validating source evidence. To resume after pulling, run `php artisan migrate --force` and open /intelligence. Verification covers overlapping names, deterministic fallback and model provenance using a test transport.

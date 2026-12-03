@@ -13,7 +13,7 @@ Route::get('/opportunities/{id}', function (int $id) {
     $evidence = DB::table('signal_evidence')->where('signal_id', $id)->get();
     $evaluations = DB::table('evaluations')->where('signal_id', $id)->orderBy('hours')->get();
     $mentions = DB::table('content_observations')->join('source_content', 'content_id', '=', 'source_content.id')
-        ->where('signal_id', $id)->orderBy('published_at')->get(['creator', 'url', 'excerpt', 'published_at']);
+        ->where('signal_id', $id)->orderBy('published_at')->get(['creator', 'url', 'excerpt', 'extractor', 'published_at']);
     $fills = DB::table('trades')->where('signal_id', $id)->orderBy('id')->get();
     $labels = app(MarketNames::class)->all();
 

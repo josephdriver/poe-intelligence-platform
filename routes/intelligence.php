@@ -9,7 +9,7 @@ Route::get('/intelligence', function () {
     $sources = DB::table('source_content')->latest('published_at')->paginate(20);
     $mentions = DB::table('content_observations')->join('quotes', 'quote_id', '=', 'quotes.id')
         ->whereIn('content_id', $sources->pluck('id'))->orderByDesc('analysed_at')
-        ->get(['content_id', 'item', 'league', 'denomination', 'price', 'observed_at', 'excerpt', 'signal_id'])->groupBy('content_id');
+        ->get(['content_id', 'item', 'league', 'denomination', 'price', 'observed_at', 'excerpt', 'extractor', 'signal_id'])->groupBy('content_id');
     // Attribute a signal once per creator, even when multiple publications mention the same item.
     $attribution = DB::table('content_observations')->join('source_content', 'content_id', '=', 'source_content.id')
         ->whereNotNull('signal_id')->select('creator', 'signal_id')->distinct();

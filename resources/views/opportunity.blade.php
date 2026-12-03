@@ -12,7 +12,7 @@ Historical comparison {{number_format($signal->target,4)}} {{$unit}}, a {{number
 @if(now()->subHours(2)->gt($current->observed_at)) Stale reference. @endif</p>
 @if($signal->source==='ggg-hourly')<p><a href="https://web.poecdn.com/api/currency-exchange/poe2/{{strtotime($signal->observed_at.' UTC')-3600}}">Official hourly exchange digest</a></p>@endif
 @foreach($evidence as $e)<article><p>{{$e->reason}}</p><p>{{$e->risk}}</p><a href="{{$e->url}}">Supporting source</a></article>@endforeach
-@foreach($mentions as $mention)<article><a href="{{$mention->url}}">{{$mention->creator}}</a><p>{{$mention->published_at}} UTC · {{$mention->excerpt}}</p></article>@endforeach
+@foreach($mentions as $mention)<article><a href="{{$mention->url}}">{{$mention->creator}}</a><p>{{$mention->published_at}} UTC · {{$mention->excerpt}}</p><p>{{ $mention->extractor ?? 'Extraction method unrecorded' }}</p></article>@endforeach
 <a href="{{url('/observatory').'?'.http_build_query($scope+['item'=>$signal->item])}}">Open commodity price history</a>
 <h2>Execution checklist</h2><ol><li>Look up the pair in game. Confirm an available one-unit ask at or below the entry ceiling.</li><li>Check the opposing bid, quantity, spread and gold cost. Skip if the margin disappears or the review time passes.</li><li>Queue only after checking your budget. Record the amount you manually paid. Confirm an exit bid in game before selling and recording net proceeds.</li></ol>
 @if(in_array($signal->status,['Under validation','Available','Queued']) && now()->lt($signal->review_at))

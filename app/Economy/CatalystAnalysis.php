@@ -10,21 +10,34 @@ final class CatalystAnalysis
 {
     public function extract(string $text, array $names): array
     {
-        $matched = array_values(array_filter($names, fn ($name) => mb_stripos($text, $name) !== false));
-        if (! $matched) {
-            return [];
-        }
-        $inferred = app(EvidenceModel::class)->extract($text, $matched, $this->validate(...));
-        if ($inferred !== null) {
-            return $inferred;
-        }
-        $rows = [];
-        foreach ($matched as $name) {
-            $start = mb_stripos($text, $name);
-            $rows[] = ['item' => $name, 'excerpt' => mb_substr($text, $start, 200)];
-        }
+        return $this->extractEvidence($text, $names)['mentions'];
+    }
 
-        return $rows;
+    private function extractEvidence(string $text, array $names): array
+    {
+        $names = array_values(array_filter($names, fn ($name) => $name !== '' && mb_stripos($text, $name) !== false));
+        $rows = [];
+        if ($names) {
+            // Prefer the full variant at a given position. A separate base mention can still match later.
+            usort($names, fn ($a, $b) => strlen($b) <=> strlen($a));
+            $canonical = array_combine(array_map('mb_strtolower', $names), $names);
+            $alternatives = implode('|', array_map(fn ($name) => preg_quote($name, '~'), $names));
+            preg_match_all('~(?<![\pL\pN_])(?:'.$alternatives.')(?![\pL\pN_])~iu', $text, $hits, PREG_OFFSET_CAPTURE);
+            foreach ($hits[0] as [$hit, $offset]) {
+                $name = $canonical[mb_strtolower($hit)] ?? null;
+                if ($name !== null && ! isset($rows[$name])) {
+                    $start = mb_strlen(substr($text, 0, $offset));
+                    $rows[$name] = ['item' => $name, 'excerpt' => mb_substr($text, max(0, $start - 80), 200 + mb_strlen($hit))];
+                }
+            }
+        }
+        if ($rows) {
+            $inferred = app(EvidenceModel::class)->extract($text, array_column($rows, 'item'), $this->validate(...));
+            if ($inferred !== null) {
+                return ['mentions' => $inferred, 'extractor' => 'AI-assisted extraction'];
+            }
+        }
+        return ['mentions' => array_values($rows), 'extractor' => 'Item-name match'];
     }
 
     public function validate(array $output, array $allowed, string $text): array
@@ -56,13 +69,13 @@ final class CatalystAnalysis
             $label = $labels[$id] ?? $id;
             $names[$label] = $id;
         }
-        $matches = $this->extract($content->title."\n".$content->body, array_keys($names));
+        $evidence = $this->extractEvidence($content->title."\n".$content->body, array_keys($names));
         $count = 0;
-        foreach ($matches as $m) {
+        foreach ($evidence['mentions'] as $m) {
             $q = $markets[$names[$m['item']]];
             $candidate = DB::table('signals')->where('quote_id', $q->id)->where('strategy', 'Discount with turnover')->where('review_at', '>', $asOf)->first();
             $observation = isset($content->id) && $source !== 'fixture'
-                ? ['content_id' => $content->id, 'quote_id' => $q->id, 'excerpt' => $m['excerpt'], 'analysed_at' => $asOf]
+                ? ['content_id' => $content->id, 'quote_id' => $q->id, 'excerpt' => $m['excerpt'], 'extractor' => $evidence['extractor'], 'analysed_at' => $asOf]
                 : null;
             if (! $candidate) {
                 if ($observation) {
