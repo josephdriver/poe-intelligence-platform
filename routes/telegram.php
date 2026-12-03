@@ -1,33 +1,45 @@
 <?php
 
-use App\Economy\PositionBook;
+use App\Economy\TelegramDesk;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
-Route::post('/telegram/callback', function (Request $request, PositionBook $decisions) {
+Route::post('/telegram/callback', function (Request $request) {
     $secret = config('market.telegram_secret');
     $owner = (string) config('market.telegram_chat');
     abort_unless($secret && $owner && hash_equals($secret, (string) $request->header('X-Telegram-Bot-Api-Secret-Token')), 403);
+    if ($request->has('message')) {
+        $msg = $request->input('message');
+        abort_unless(($msg['chat']['type'] ?? null) === 'private' && (string) ($msg['chat']['id'] ?? '') === $owner && (string) ($msg['from']['id'] ?? '') === $owner, 403);
+        $update = $request->input('update_id');
+        abort_unless(is_int($update) && $update >= 0, 422);
+        if (! is_string($msg['text'] ?? null)) {
+            return response()->noContent();
+        }
+
+        return DB::transaction(function () use ($update, $msg, $owner) {
+            if (! DB::table('callback_receipts')->insertOrIgnore(['receipt' => 'message:'.$update, 'received_at' => now()])) {
+                return response()->noContent();
+            }
+            $text = app(TelegramDesk::class)->command($msg['text']);
+
+            return response()->json(['method' => 'sendMessage', 'chat_id' => $owner, 'text' => mb_substr($text, 0, 4096), 'link_preview_options' => ['is_disabled' => true]]);
+        });
+    }
     $event = $request->input('callback_query', []);
     abort_unless(($event['message']['chat']['type'] ?? null) === 'private' && (string) ($event['from']['id'] ?? '') === $owner && (string) ($event['message']['chat']['id'] ?? '') === $owner, 403);
     abort_unless(preg_match('/^(queue|dismiss):([1-9][0-9]*)$/D', $event['data'] ?? '', $m), 422);
     $receipt = $event['id'] ?? null;
     abort_unless(is_string($receipt) && strlen($receipt) > 0 && strlen($receipt) <= 128, 422);
 
-    return DB::transaction(function () use ($receipt, $decisions, $m) {
+    return DB::transaction(function () use ($receipt, $m) {
         if (! DB::table('callback_receipts')->insertOrIgnore(['receipt' => $receipt, 'received_at' => now()])) {
             return response()->noContent();
         }
-        try {
-            $decisions->change((int) $m[2], $m[1]);
-        } catch (HttpException $e) {
-            if ($e->getStatusCode() !== 409) {
-                throw $e;
-            }
-        }
+        $command = $m[1] === 'queue' ? '/queue_item' : '/dismiss';
+        $answer = app(TelegramDesk::class)->command($command.' '.$m[2]);
 
-        return response()->noContent();
+        return response()->json(['method' => 'answerCallbackQuery', 'callback_query_id' => $receipt, 'text' => mb_substr($answer, 0, 200)]);
     });
 })->middleware('throttle:30,1');

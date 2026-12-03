@@ -1,11 +1,9 @@
 <?php
 
-use App\Economy\PositionBook;
 use App\Http\Middleware\OwnerAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Validation\ValidationException;
 
 Route::middleware(OwnerAccess::class)->group(function () {
     Route::get('/stash', function () {
@@ -27,21 +25,7 @@ Route::middleware(OwnerAccess::class)->group(function () {
     });
     Route::post('/stash/{id}/sell', function (Request $request, int $id) {
         $sale = $request->validate(['quantity' => 'required|integer|between:1,1000000', 'proceeds' => 'required|numeric|decimal:0,4|min:0|max:1000000', 'receipt' => 'required|uuid']);
-        DB::transaction(function () use ($sale, $id) {
-            $lot = DB::table('stash_lots')->where('id', $id)->lockForUpdate()->firstOrFail();
-            if (DB::table('stash_sales')->where('receipt', $sale['receipt'])->exists()) {
-                return;
-            }
-            if ($sale['quantity'] > $lot->remaining) {
-                throw ValidationException::withMessages(['quantity' => 'Sale exceeds remaining units.']);
-            }
-            $quote = DB::table('quotes')->where('id', $lot->quote_id)->first();
-            $wallet = PositionBook::accountKey($quote);
-            DB::table('accounts')->insertOrIgnore(['league' => $wallet, 'cash' => 0, 'max_entry' => 0, 'max_committed' => 0, 'level' => 1]);
-            DB::table('stash_sales')->insert($sale + ['lot_id' => $id, 'recorded_at' => now()]);
-            DB::table('stash_lots')->where('id', $id)->decrement('remaining', $sale['quantity']);
-            PositionBook::adjustCash($wallet, (float) $sale['proceeds']);
-        });
+        app(\App\Economy\StashSales::class)->record($id,$sale);
 
         return redirect('/stash');
     })->whereNumber('id');

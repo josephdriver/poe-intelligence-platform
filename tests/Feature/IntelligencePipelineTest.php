@@ -67,7 +67,7 @@ final class IntelligencePipelineTest extends TestCase
         $event = ['callback_query' => ['id' => 'fixture-event', 'data' => "queue:$id", 'from' => ['id' => 123], 'message' => ['chat' => ['id' => 123, 'type' => 'private']]]];
         $this->postJson('/api/telegram/callback', $event)->assertForbidden();
         $headers = ['X-Telegram-Bot-Api-Secret-Token' => 'hook'];
-        $this->postJson('/api/telegram/callback', $event, $headers)->assertNoContent();
+        $this->postJson('/api/telegram/callback', $event, $headers)->assertOk()->assertJsonPath('method','answerCallbackQuery');
         $this->post("/signals/$id/release")->assertRedirect();
         $this->postJson('/api/telegram/callback', $event, $headers)->assertNoContent();
         $this->assertDatabaseHas('signals', ['id' => $id, 'status' => 'Available']);

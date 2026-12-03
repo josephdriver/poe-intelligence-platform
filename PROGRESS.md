@@ -65,3 +65,6 @@ Build predictions now also record 72-hour movement, which spans a typical gap be
 
 ## Price acquisition cadence · 3 December 2026
 The prior GGG timer collected the 23:00 UTC digest at 23:50. A successful boundary check now schedules the next eligible check for five minutes past the next UTC hour. Backlog pages retain their five-minute spacing. The active Cloud scheduler lists currency checks every ten minutes and one rotating unique category every two minutes (sixteen minutes per category). Health distinguishes unchanged checks from new snapshots. Guide paper evaluation and owner notification schedules are separate. Verify with `php artisan schedule:list`, `php artisan test` and /operations.
+
+## Telegram-first workflow
+Owner-only private webhook commands now support the session shortlist, evidence, queue, release, dismiss, stash lookup, read-only listing drafts and recording completed manual trades. Received Telegram update IDs make ledger writes replay-safe. Web and chat share the stash sale transaction and one-unit position ledger. Market alerts include official verification and dashboard links; build briefs include guide citations. Listing execution remains manual. Slack integration and live bot verification are outstanding; no messages were sent to an external chat during verification.

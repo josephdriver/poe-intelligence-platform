@@ -25,6 +25,7 @@ final class SessionBrief
                 continue;
             }
             $rows[] = sprintf('Review an owned holding: %s · %d units recorded · %+.1f%% price change. Check bids before selling any units you need for your build. %s', $labels[$r['item']] ?? $r['item'], $r['held'], $r['change'], url('/drops/'.$r['mark']->id));
+            $rows[array_key_last($rows)].="\nGuide: ".$r['refs']->first()->url;
             if (count($rows) >= 2) {
                 break;
             }
@@ -42,6 +43,7 @@ final class SessionBrief
                 continue;
             }
             $rows[] = sprintf('%s · %s · %.4g %s per unit. %d guide authors this week, %d last week. Price change %+.1f%%. Verify rolls, live ask and resale liquidity.', $labels[$r['item']] ?? $r['item'], $r['build'], $r['mark']->price, $unit, $r['authors'], $r['earlier'], $r['change']);
+            $rows[array_key_last($rows)].="\n".implode("\n",$r['refs']->pluck('url')->unique()->take(2)->all())."\nTrade site: https://www.pathofexile.com/trade2";
             if (count($rows) >= 3) {
                 break;
             }
@@ -50,7 +52,7 @@ final class SessionBrief
             if ($alert['league'] !== $settings->league || $alert['unit'] !== $unit || $alert['capital'] > $settings->entry_cap) {
                 continue;
             }
-            $rows[] = $alert['title'].' · '.$alert['capital'].' '.$unit.' · recheck before '.$alert['expires'].' UTC. '.$alert['url'];
+            $rows[] = $alert['title'].' · '.$alert['capital'].' '.$unit.' · recheck before '.$alert['expires'].' UTC. /check '.$alert['id']."\n".($alert['verification']??$alert['url']);
             if (count($rows) >= 4) {
                 break;
             }

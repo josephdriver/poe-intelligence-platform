@@ -17,7 +17,7 @@ final class TelegramAlerts
         // Keep the reservation on an ambiguous delivery timeout to avoid duplicates.
         $unit = $alert['unit'] ?? 'Ex';
         $scope = $alert['league'] ?? 'Synthetic replay';
-        $message = $scope.' · '.$alert['title']."\n".$alert['reason']."\nCapital: ".$alert['capital'].' '.$unit." · Net profit unknown\n".$alert['risk']."\nReview by ".$alert['expires']." UTC\n".($alert['url'] ?? url('/demo?signal='.$alert['id']));
+        $message = $scope.' · '.$alert['title']."\n".$alert['reason']."\nCapital: ".$alert['capital'].' '.$unit." · Net profit unknown\n".$alert['risk']."\nReview by ".$alert['expires']." UTC\n".($alert['verification'] ?? $alert['url'] ?? url('/demo?signal='.$alert['id']))."\n/check ".$alert['id'];
 
         return $this->deliver('signal:'.($alert['suppression_key']??$alert['id']), $message, ['inline_keyboard' => [[['text' => 'Queue', 'callback_data' => 'queue:'.$alert['id']], ['text' => 'Dismiss', 'callback_data' => 'dismiss:'.$alert['id']]]]]);
     }
@@ -61,7 +61,7 @@ final class TelegramAlerts
             return 'suppressed';
         }
         try {
-            $payload = ['chat_id' => $chat, 'text' => $message];
+            $payload = ['chat_id' => $chat, 'text' => mb_substr($message,0,4096), 'link_preview_options'=>['is_disabled'=>true]];
             if ($keyboard) {
                 $payload['reply_markup'] = $keyboard;
             }
