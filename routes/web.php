@@ -137,3 +137,4 @@ Route::get('/operations', fn (App\Economy\Operations $operations)=>view('operati
 require __DIR__.'/intelligence.php';
 require __DIR__.'/daily.php';
 require __DIR__.'/drops.php';
+require __DIR__.'/build-watch.php';

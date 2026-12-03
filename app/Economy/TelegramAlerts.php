@@ -36,6 +36,13 @@ final class TelegramAlerts
         return $this->deliver('digest:'.now('UTC')->toDateString(), implode("\n", $lines), null);
     }
 
+    public function session(string $league, string $localDate, array $lines): string
+    {
+        if (!$lines) return 'no eligible opportunities';
+        $message = $league." · next session\n".implode("\n\n",$lines)."\n".url('/build-watch');
+        return $this->deliver('session:'.$league.':'.$localDate,$message,null);
+    }
+
     private function deliver(string $identity, string $message, ?array $keyboard): string
     {
         $token = config('market.telegram_token');

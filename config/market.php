@@ -3,6 +3,8 @@
 use App\Economy\DiscountWithTurnover;
 
 return [
+    'guide_feeds'=>array_values(array_filter(array_map('trim',explode(',',env('GUIDE_FEEDS',''))))),
+    'guide_builds'=>array_values(array_filter(array_map('trim',explode(',',env('GUIDE_BUILD_NAMES',''))))),
     'owner_hash' => env('OWNER_PASSWORD_HASH'),
     'ai_remote' => env('AI_REMOTE_ENABLED', false),
     'ai_model' => env('AI_MODEL'),

@@ -37,6 +37,7 @@ final class UniqueOverview
 
             return DB::transaction(function () use ($body, $unit, $at, $league, $type) {
                 $rows = [];
+                $names = [];
                 foreach ($body['lines'] as $line) {
                     $price = $line['primaryValue'] ?? null;
                     if (! is_numeric($price) || $price <= 0) {
@@ -46,9 +47,13 @@ final class UniqueOverview
                         throw new UnexpectedValueException('Missing item identity or listing count.');
                     }
                     $item = $line['itemId'].(! empty($line['variant']) ? ' · '.$line['variant'] : '').(! empty($line['corrupted']) ? ' · corrupted' : '');
+                    if (empty($line['variant']) && empty($line['corrupted']) && is_string($line['name'] ?? null)) {
+                        $names[$item]=['item'=>$item,'name'=>$line['name']];
+                    }
                     $rows[] = ['item' => $item, 'league' => $league, 'source' => 'ninja-unique', 'denomination' => $unit, 'price' => $price,
                         'category' => $type, 'listing_count' => $line['listingCount'], 'observed_at' => $at];
                 }
+                foreach (array_chunk($names,100) as $batch) DB::table('guide_item_names')->upsert($batch,['item'],['name']);
                 $count = 0;
                 foreach (array_chunk($rows, 100) as $batch) {
                     $count += DB::table('quotes')->insertOrIgnore($batch);

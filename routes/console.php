@@ -61,12 +61,13 @@ Artisan::command('community:discover', function (CreatorDiscovery $discovery) {
 Schedule::command('community:discover')->everySixHours()->withoutOverlapping();
 Artisan::command('alerts:send {--demo}', function (TelegramAlerts $transport, NotificationPreview $preview) {
     foreach ($this->option('demo') ? $preview->forDemo() : $preview->observed() as $alert) {
+        if (!$this->option('demo') && DB::table('session_briefs')->where('league',$alert['league'])->exists()) continue;
         $this->line($alert['title'].' · '.$transport->send($alert));
     }
 });
 Artisan::command('community:analyse', function (CatalystAnalysis $analysis) {
     $count = 0;
-    foreach (DB::table('source_content')->where('published_at', '>=', now()->subDays(2))->cursor() as $content) {
+    foreach (DB::table('source_content')->where('creator','not like','guide-feed:%')->where('published_at', '>=', now()->subDays(2))->cursor() as $content) {
         $count += $analysis->process($content, (string) config('market.league'), 'ggg-hourly', now()->toImmutable());
     }
     $this->info("$count new corroborated candidates");
@@ -96,7 +97,8 @@ if (config('market.ninja_enabled')) {
     Schedule::command('market:ninja')->hourly()->withoutOverlapping();
 }
 Artisan::command('alerts:digest', function (TelegramAlerts $telegram, NotificationPreview $preview) {
-    $this->line($telegram->digest($preview->observed()));
+    $sessionLeagues=DB::table('session_briefs')->pluck('league');
+    $this->line($telegram->digest(array_values(array_filter($preview->observed(),fn($alert)=>!$sessionLeagues->contains($alert['league'])))));
 });
 if (config('market.telegram_digest')) {
     Schedule::command('alerts:digest')->hourly()->withoutOverlapping();
@@ -154,3 +156,34 @@ Artisan::command('market:uniques', function (App\Economy\UniqueOverview $provide
 if (config('market.ninja_enabled')) {
     Schedule::command('market:uniques')->everySixHours()->withoutOverlapping();
 }
+
+Artisan::command('guides:import {file}', function (App\Economy\BuildResearch $research) {
+    $path=$this->argument('file');
+    if (!is_file($path) || filesize($path)>1000000) { $this->error('Choose a local JSON guide reference file under 1 MB.'); return 1; }
+    $rows=json_decode(file_get_contents($path),true,flags:JSON_THROW_ON_ERROR);
+    if (!is_array($rows) || !array_is_list($rows)) { $this->error('Expected a list of guide references.'); return 1; }
+    DB::transaction(function() use($rows,$research) {foreach($rows as $row) $research->record($row);});
+    $this->info(count($rows).' guide dependencies processed.');
+});
+Artisan::command('alerts:session {--preview}',function(App\Economy\SessionBrief $brief,TelegramAlerts $telegram){
+    $s=DB::table('session_briefs')->where('league',config('market.league'))->first();
+    if (!$s) { $this->line('Set play nights, timezone and spending limit in Build watch.'); return; }
+    $now=now()->toImmutable();
+    if (!$this->option('preview') && !$brief->due($s,$now)) return;
+    $lines=$brief->lines($s);
+    if ($this->option('preview')) { $this->line(implode("\n",$lines) ?: 'No eligible leads for this session.'); return; }
+    $this->line($telegram->session($s->league,$now->setTimezone($s->timezone)->toDateString(),$lines));
+});
+if (config('market.telegram_scheduled')) Schedule::command('alerts:session')->everyFifteenMinutes()->withoutOverlapping();
+Artisan::command('guides:evaluate',fn(App\Economy\BuildResearch $research)=>$research->evaluate((string)config('market.league')));
+Schedule::command('guides:evaluate')->hourly()->withoutOverlapping();
+Artisan::command('guides:discover',function(App\Economy\GuideFeeds $feeds){
+    $failed=false;
+    foreach(config('market.guide_feeds') as $url){
+        try { $this->line($feeds->poll($url).' new publisher feed entries'); }
+        catch(Throwable $e){ $this->error($e->getMessage()); $failed=true; }
+    }
+    if(!config('market.guide_feeds')) $this->line('No permitted publisher feeds configured.');
+    return (int)$failed;
+});
+if(config('market.guide_feeds')) Schedule::command('guides:discover')->everySixHours()->withoutOverlapping();
