@@ -33,3 +33,9 @@ The same item can generate decisions in adjacent hours. These observations overl
 For an existing holding, broad recent coverage and a price rise of at least 10% prompt a bid check. A session brief surfaces at most two such reviews. Keep units needed for the owner's build. Eligible entry hypotheses freeze the detection quote and cited evidence. The 24-hour evaluation records the first reference observation due at or after detection plus 24 hours, allowing two additional hours for exchange prices or six for uniques. An uncovered window remains unknown. A revised publisher feed can withdraw automatic dependencies without removing earlier prediction evidence.
 
 The same first-available observation rule is evaluated independently at 72 hours to cover longer gaps between sessions. Expired or withdrawn guides leave their original citations intact in paper follow-up. Neither horizon assumes a fill.
+
+### Ordered entry and exit comparison
+
+On a GGG opportunity, the 24- and 72-hour windows begin at the recorded decision time. Only complete hours beginning at or after that time qualify. The first one-unit price at or below both the recorded ceiling and the decision-time wallet limit can open a paper position before its review deadline. A target in a strictly later hour closes it. A complete window with an open position uses the last completed hour as its mark. The comparator retains the entry amount in the starting currency. A missing hour before the outcome is established makes the path unknown.
+
+Live discount signals capture the wallet limit once. A new signal in an unconfigured market has zero available capital. Older signals and historical replays have unknown wallet budgets and display a price-only comparison. These hourly averages establish neither executable quantities nor actual fills, spread or gold costs.

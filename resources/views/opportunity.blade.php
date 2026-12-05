@@ -20,4 +20,14 @@ Historical comparison {{number_format($signal->target,4)}} {{$unit}}, a {{number
 @foreach($signal->status==='Queued'?['release']:['queue','dismiss'] as $action)<form method="post" action="/signals/{{$signal->id}}/{{$action}}">@csrf <button>{{ucfirst($action)}}</button></form>@endforeach @endif
 @if(in_array($signal->status,['Queued','Executed']))<form method="post" action="/record/{{$signal->id}}">@csrf<input type="hidden" name="side" value="{{$signal->status==='Queued'?'buy':'sell'}}"><label>Confirmed one-unit {{$signal->status==='Queued'?'purchase cost':'sale proceeds'}} ({{$unit}})<input required type="number" name="amount" min="0.0001" step="0.0001"></label><button>Record manual fill</button></form>@endif
 <h2>Recorded fills</h2>@forelse($fills as $fill)<p>{{$fill->side}} · {{$fill->amount}} {{$unit}} · {{$fill->recorded_at}} UTC</p>@empty<p>No manual fills recorded.</p>@endforelse
+<h2>Entry and subsequent exit</h2>
+@if($ordered)
+<p>Decision at {{$signal->detected_at}} UTC. @if($signal->entry_budget === null)Historical wallet budget unknown. The comparison uses the recorded entry ceiling only.@else One-unit budget at decision time {{number_format($signal->entry_budget,4)}} {{$unit}}.@endif</p>
+<p>Compare one unit at completed hourly average prices with retaining its purchase cost in {{$unit}}. Fills, available quantity, spread and gold costs are unknown.</p>
+@foreach($ordered as $hours => $outcome)
+<article><strong>{{$hours}} hours · {{$outcome['status']}}</strong>
+@if($entry = $outcome['entry'])<p>Entry reference {{number_format($entry['price'],4)}} {{$unit}} at {{$entry['time']}} UTC.</p>@endif
+@if($exit = $outcome['exit'])<p>Exit reference {{number_format($exit['price'],4)}} {{$unit}} at {{$exit['time']}} UTC. Holding the starting currency retains {{number_format($entry['price'],4)}} {{$unit}}. Gross difference {{number_format($exit['price'] - $entry['price'],4)}} {{$unit}} before costs.</p>@elseif($outcome['mark'] !== null)<p>Open paper position marked at {{number_format($outcome['mark'],4)}} {{$unit}} at the last completed hour. Holding the starting currency retains {{number_format($entry['price'],4)}} {{$unit}}. Marked difference {{number_format($outcome['mark'] - $entry['price'],4)}} {{$unit}} before costs.</p>@elseif($outcome['status'] === 'No qualifying entry before expiry')<p>The starting currency was retained throughout the comparison.</p>@endif</article>
+@endforeach
+@else<p>Requires an hourly GGG series and a recorded decision time.</p>@endif
 <h2>Paper evaluation</h2>@forelse($evaluations as $v)<article><strong>{{$v->hours}} hours</strong><p>{{number_format($v->movement,2)}}% end movement · {{number_format($v->favourable,2)}}% maximum favourable · {{number_format($v->adverse,2)}}% maximum adverse. Target {{$v->target_seen?'reached':'missed'}}. Fill unverified.</p></article>@empty<p>No complete evaluation horizon available.</p>@endforelse</main></body></html>

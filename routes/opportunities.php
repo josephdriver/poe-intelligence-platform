@@ -17,8 +17,9 @@ Route::get('/opportunities/{id}', function (int $id) {
     $fills = DB::table('trades')->where('signal_id', $id)->orderBy('id')->get();
     $labels = app(MarketNames::class)->all();
 
+    $ordered = app(App\Economy\OrderedExchangeOutcome::class)->forSignal($signal, now()->toImmutable());
     $review = App\Economy\ResearchReview::latest($id);
-    return view('opportunity', compact('review', 'mentions', 'signal', 'current', 'scope', 'evidence', 'evaluations', 'fills', 'labels'));
+    return view('opportunity', compact('ordered', 'review', 'mentions', 'signal', 'current', 'scope', 'evidence', 'evaluations', 'fills', 'labels'));
 })->whereNumber('id')->middleware(OwnerAccess::class);
 
 Route::get('/queue', function () {
