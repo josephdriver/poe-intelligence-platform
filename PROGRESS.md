@@ -1,8 +1,16 @@
 # Release handoff · 6 December 2026 (Brisbane)
 
+**Active milestone: verify production.** Coolify completed the initial five-service deployment of `8793835`. HTTPS at <https://poe.apps.wattlewire.com/up> returned 200 with certificate validation enabled. Anonymous requests to / and /operations returned 401. Production has independent PostgreSQL storage. A GGG collector configuration is staged for the next deployment. Owner login, heartbeats, a persisted observation, web restart and recovery still require runtime evidence.
+
+**Research update.** Commit `1cd83f6` adds ordered-entry comparison on observed opportunities. The local suite passed 49 tests and 287 assertions. TypeScript and Vite passed. GitHub Actions passed the SQLite/browser and PostgreSQL/race jobs on the same commit. Decision-time budget and expiry constrain prospective entry. Historical wallet limits remain unknown. The 24- and 72-hour results use a strictly later exit and compare with holding the same starting currency.
+
+**Local replay.** A bounded import of 98 completed GGG hours for Forbidden Rites stored 23,116 official quotes through 2026-12-05 21:00 UTC, 538 retrospective signals and 1,346 paper evaluations. Fixture quotes stayed at 772 and trades at zero.
+
+**Inspectable example.** Local opportunity 17 (Orb of Alchemy, Forbidden Rites, GGG hourly, Exalted Orb) has an ordered entry reference of 0.4123 Ex and later exit reference of 1.4375 Ex. Holding the starting currency retains 0.4123 Ex. Both windows show the same closed paper position. The budget was unrecorded for this historical replay. Actual quantity, fees and fills remain unknown. Open <http://127.0.0.1:8781/opportunities/17> in this checkout. IDs on other installations follow their own imports.
+
 **Local MVP verified at `8793835e84dc8b23cb828772fdfec1eee9fa80dc`.** PHP 8.5.12, Node 24.22.2, 47 PHP tests and 275 assertions passed. TypeScript and Vite passed. Two Chromium journeys covered evidence, reservation, release, buy, sale and performance. Before the journey, an HTTP request created a session in the disposable database. Its trade count went from zero to two. The development database retained zero trades, 772 fixture quotes, 13 signals, 33 evaluations and zero Codex reviews. A separate unseeded database returned 200 for /observatory, /markets and /queue and displayed the missing-snapshots message.
 
-**Local use.** From this checkout run `php artisan serve --host=127.0.0.1 --port=8781` and open <http://127.0.0.1:8781>. The development web server runs on loopback. The README has fresh-install commands. Four demo Telegram previews rendered with credentials absent. Live delivery, old scheduler ownership and production Codex writeback require separate verification.
+**Local use.** From this checkout run `php artisan serve --host=127.0.0.1 --port=8781` and open <http://127.0.0.1:8781>. The development web server runs on loopback. The README has fresh-install commands. Before historical replay, four demo Telegram previews rendered with credentials absent. Live delivery, old scheduler ownership and production Codex writeback require separate verification.
 
 **Disposable browser verification.** From the repository root, in a separate terminal session:
 
@@ -23,6 +31,19 @@ unset DB_DATABASE
 ```
 
 **Production preflight.** Coolify has a separate PoE Intelligence project and production Compose resource on the sole configured Root Team server. Wattlewire Launch had no servers. At preflight there were 2 cores, 1.3 GiB available RAM and 60 GiB free disk. Wildcard DNS resolved, and there was no matching hostname in existing container labels or dynamic proxy files. Production-mode localhost checks with an empty owner hash returned 401 for /, /demo and /operations, and 200 for /up.
+
+**Production resume.** In the new resource only, save the owner bcrypt hash as a literal runtime variable. Deploy `1cd83f6` or a tested descendant with the staged GGG settings. Run these commands in its app container:
+
+```sh
+php artisan migrate --force
+php artisan migrate:status
+php artisan market:ingest
+php artisan tinker --execute='dump(DB::table("quotes")->where("source","ggg-hourly")->selectRaw("league, count(*) as total, max(observed_at) as latest")->groupBy("league")->get()->all());'
+php artisan tinker --execute='dump(app(App\Economy\Operations::class)->snapshot()["components"]);'
+php artisan research:inbox
+```
+
+Verify owner login over HTTPS, compare the observed inventory before and after restarting only the web service, then follow the isolated restore procedure in `docs/deployment/recovery.md`. Off-host backup needs an owner-controlled destination. Keep Telegram delivery disabled until ownership of the old scheduler is known.
 
 **Data and automation.** The original cloud container was absent from the local Docker inventory. Its SQLite database and automation definition were unavailable here. The last documented three-hour job targets `docker exec poe-terminal-dev php artisan research:inbox` and writes reviews there. The historical handoff reported 178 reviews across 177 signals, zero linked community citations, zero real trades and 290 target touches from 299 completed prospective 24-hour paths. Those counts belong to the cloud database. Production starts with separate storage. No history transfer or alert cutover has been performed.
 

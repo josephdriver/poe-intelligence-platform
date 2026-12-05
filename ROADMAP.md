@@ -14,6 +14,6 @@
 | Checkpoint | Status | Acceptance test and evidence |
 |---|---|---|
 | 1 · Local MVP | Passed, 6 Dec 2026 | At `8793835`, 47 PHP tests, TypeScript, Vite and two Chromium journeys passed. Fresh observed pages rendered empty. Only the disposable database recorded the two fills. |
-| 2 · Isolated Coolify project | In progress | Verify the separate project, source revision, private database and cache, persistent volume, owner challenge and valid TLS. The Compose resource exists. See PROGRESS for the last deployment result. |
+| 2 · Isolated Coolify project | In progress | Verify the separate project, source revision, private database and cache, persistent volume, owner challenge and valid TLS. Initial five-service deployment of `8793835` completed. HTTPS health and anonymous rejection passed. See PROGRESS for the last deployment result. |
 | 3 · Running service | Pending production verification | Check owner login, /up, migrations, both heartbeats, a current-league quote, persistence across web restart and isolated recovery. Verify the review writer and alert ownership before enabling delivery. |
-| 4 · Entry followed by exit | Pending deployed MVP | At 24 and 72 hours compare an affordable observed entry and subsequent exit with holding currency. Test gaps, expiry, out-of-order data and look-ahead. Show provenance, decision time, strategy version and unknown execution costs on the opportunity. |
+| 4 · Entry followed by exit | Implemented in `1cd83f6`; production verification pending | At 24 and 72 hours compare an affordable observed entry and subsequent exit with holding currency. Test gaps, expiry, out-of-order data and look-ahead. Show provenance, decision time, strategy version and unknown execution costs on the opportunity. |

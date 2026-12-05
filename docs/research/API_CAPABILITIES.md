@@ -61,4 +61,4 @@ Direct HTTPS from the project shell returned HTTP 200 on 2026-12-03 at 01:24 UTC
 
 ### Local release check · 6 December 2026
 
-A request using the project contact URL returned the published GGG PoE 2 exchange digest ending 5 December at 21:00 UTC. It included Forbidden Rites. The local development database still contains only labelled fixture quotes. A production import requires separate database evidence.
+A request using the project contact URL returned the published GGG PoE 2 exchange digest ending 5 December at 21:00 UTC. It included Forbidden Rites. The subsequent local replay persisted 23,116 GGG quotes over 98 hours for Forbidden Rites, separately from 772 labelled fixture quotes. The latest local hour ended at 21:00 UTC on 5 December. A production import requires separate database evidence.
