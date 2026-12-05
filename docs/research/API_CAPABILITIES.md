@@ -58,3 +58,7 @@ On 2026-12-03, replaying the official GGG digests for the hours ending 23:00 UTC
 The official API reference lists “Account Stashes (PoE1 only)”, “Guild Stashes (PoE1 only)” and “Public Stashes (PoE1 only)” in its API index. It separately documents Account Characters and Currency Exchange. The published reference provides no PoE 2 operation for placing an item in a merchant tab, setting a sale price or submitting a listing. The platform can prepare the listing details for the owner to enter in game. [GGG API reference](https://www.pathofexile.com/developer/docs/reference)
 
 Direct HTTPS from the project shell returned HTTP 200 on 2026-12-03 at 01:24 UTC after the host grant. The downloaded HTML contains all three PoE1-only stash labels. The credential-free response body is available locally at `storage/app/private/references/ggg-api-reference.html` (111,632 bytes, SHA-256 `85c753c05fcffdfbc228aa2088d74be9ba00714fa43dd5822731a29edae7cde4`). This snapshot is local to the environment.
+
+### Local release check · 6 December 2026
+
+A request using the project contact URL returned the published GGG PoE 2 exchange digest ending 5 December at 21:00 UTC. It included Forbidden Rites. The local development database still contains only labelled fixture quotes. A production import requires separate database evidence.

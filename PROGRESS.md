@@ -1,3 +1,33 @@
+# Release handoff · 6 December 2026 (Brisbane)
+
+**Local MVP verified at `8793835e84dc8b23cb828772fdfec1eee9fa80dc`.** PHP 8.5.12, Node 24.22.2, 47 PHP tests and 275 assertions passed. TypeScript and Vite passed. Two Chromium journeys covered evidence, reservation, release, buy, sale and performance. Before the journey, an HTTP request created a session in the disposable database. Its trade count went from zero to two. The development database retained zero trades, 772 fixture quotes, 13 signals, 33 evaluations and zero Codex reviews. A separate unseeded database returned 200 for /observatory, /markets and /queue and displayed the missing-snapshots message.
+
+**Local use.** From this checkout run `php artisan serve --host=127.0.0.1 --port=8781` and open <http://127.0.0.1:8781>. The development web server runs on loopback. The README has fresh-install commands. Four demo Telegram previews rendered with credentials absent. Live delivery, old scheduler ownership and production Codex writeback require separate verification.
+
+**Disposable browser verification.** From the repository root, in a separate terminal session:
+
+```sh
+export POE_TEST_DIR="$(mktemp -d)"
+export DB_DATABASE="$POE_TEST_DIR/browser.sqlite"
+touch "$DB_DATABASE"
+php artisan migrate --seed
+(cd public && exec php -S 127.0.0.1:18784 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php) &
+POE_TEST_PID=$!
+curl -fsS http://127.0.0.1:18784/observatory > /dev/null
+sqlite3 "$DB_DATABASE" 'select count(*) from sessions; select count(*) from trades;'
+# Expect at least one session and zero trades before continuing.
+DISPOSABLE_DEMO=1 TEST_URL=http://127.0.0.1:18784 npx playwright test --workers=1
+sqlite3 "$DB_DATABASE" 'select count(*) from trades;' # expect 2
+kill "$POE_TEST_PID"
+unset DB_DATABASE
+```
+
+**Production preflight.** Coolify has a separate PoE Intelligence project and production Compose resource on the sole configured Root Team server. Wattlewire Launch had no servers. At preflight there were 2 cores, 1.3 GiB available RAM and 60 GiB free disk. Wildcard DNS resolved, and there was no matching hostname in existing container labels or dynamic proxy files. Production-mode localhost checks with an empty owner hash returned 401 for /, /demo and /operations, and 200 for /up.
+
+**Data and automation.** The original cloud container was absent from the local Docker inventory. Its SQLite database and automation definition were unavailable here. The last documented three-hour job targets `docker exec poe-terminal-dev php artisan research:inbox` and writes reviews there. The historical handoff reported 178 reviews across 177 signals, zero linked community citations, zero real trades and 290 target touches from 299 completed prospective 24-hour paths. Those counts belong to the cloud database. Production starts with separate storage. No history transfer or alert cutover has been performed.
+
+## Historical cloud work
+
 # Development checkpoint · 2026-12-02
 
 ## Completed milestones and current work

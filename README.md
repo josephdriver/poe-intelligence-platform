@@ -1,8 +1,8 @@
 # Wraeclast Exchange Observatory
-Private PoE 2 economy research terminal. The demonstration uses a fixed synthetic league clock, 60 Ex in starting funds and one-unit positions.
+Private PoE 2 economy research terminal for reviewing opportunities, reserving capital and recording manual trades. The local demo starts with 60 Ex and fixed synthetic prices. Observed markets appear after a provider import. Telegram delivery is optional. See [release status](PROGRESS.md) for the environments verified.
 
 ## Local demonstration
-Use PHP 8.3+ with SQLite, Composer and Node 24.
+Use PHP 8.4.1+ with SQLite, Composer and Node 24.
 ```sh
 composer install
 npm ci
@@ -18,11 +18,12 @@ Open http://127.0.0.1:8781. Review an opportunity, queue it, confirm a manual on
 ## Verification
 ```sh
 php artisan test
+npx tsc --noEmit
 npm run build
 npx playwright install chromium
-npx playwright test
+DISPOSABLE_DEMO=1 TEST_URL=http://127.0.0.1:18784 npx playwright test --workers=1
 ```
-Run the browser test against a seeded local server. TEST_URL and CHROMIUM_PATH override the URL and browser executable.
+Before running Playwright, start and verify a separate disposable seeded server as described in [PROGRESS.md](PROGRESS.md). TEST_URL and CHROMIUM_PATH override the URL and browser executable.
 
 ## Private Compose installation
 Set OWNER_PASSWORD_HASH, APP_KEY and POSTGRES_PASSWORD in the local environment, then run docker compose up --build -d and docker compose exec app php artisan migrate --seed --force. The app listens on localhost port 8780. Use access control before enabling any external ingress. PostgreSQL holds durable state, with Redis for cache and queues.
