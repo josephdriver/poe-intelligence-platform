@@ -106,8 +106,8 @@ if (config('market.telegram_digest')) {
 Artisan::command('community:youtube', function (YouTubeDiscovery $provider) {
     $key = config('market.youtube_key');
     DB::table('source_content')->where('creator', 'like', 'youtube:%')->where('published_at', '<', now()->subDays(28))->delete();
-    if (! $key) {
-        $this->info('YouTube metadata collection disabled.');
+    if (! config('market.youtube_channels')) {
+        $this->info('No YouTube channels configured.');
 
         return 0;
     }
@@ -175,6 +175,8 @@ Artisan::command('alerts:session {--preview}',function(App\Economy\SessionBrief 
     if (!$s) { $this->line('Set play nights, timezone and spending limit in Build watch.'); return; }
     $now=now()->toImmutable();
     if (!$this->option('preview') && !$brief->due($s,$now)) return;
+    $changes = $telegram->guideChanges($s->league, true, (bool) $this->option('preview'));
+    foreach ($changes as $line) $this->line($line);
     $lines=$brief->lines($s);
     if ($this->option('preview')) { $this->line(implode("\n",$lines) ?: 'No eligible leads for this session.'); return; }
     $this->line($telegram->session($s->league,$now->setTimezone($s->timezone)->toDateString(),$lines));
@@ -210,3 +212,26 @@ Artisan::command('research:review', function (App\Economy\ResearchReview $review
     $review->record(json_decode($json, true, flags: JSON_THROW_ON_ERROR));
     $this->info('Review recorded.');
 });
+
+Artisan::command('alerts:guide-changes {--preview}', function (TelegramAlerts $telegram) {
+    $league = (string) config('market.league');
+    $preview = (bool) $this->option('preview');
+    $lines = $telegram->guideChanges($league, false, $preview);
+    if (! $preview && DB::table('session_briefs')->where('league', $league)->exists()) {
+        array_push($lines, ...$telegram->guideChanges($league, true, false, true));
+    }
+    foreach ($lines as $line) {
+        $this->line($line);
+    }
+});
+if (config('market.telegram_scheduled')) {
+    Schedule::command('alerts:guide-changes')->everyMinute()->withoutOverlapping();
+}
+
+Artisan::command('research:passages', function (App\Economy\SourcePassages $passages) {
+    DB::table('source_content')->where(fn ($query) => $query->where('creator', 'like', 'youtube:%')->orWhere('creator', 'like', 'guide-feed:%'))
+        ->where('published_at', '>=', now()->subDays(28))->orderBy('id')->eachById(function ($source) use ($passages) {
+            $passages->refresh($source->id);
+        });
+});
+Schedule::command('research:passages')->hourly()->withoutOverlapping();

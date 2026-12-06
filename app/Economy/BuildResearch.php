@@ -11,11 +11,11 @@ use Illuminate\Validation\ValidationException;
 final class BuildResearch
 {
     /** Record the owner's attribution of a guide dependency to one exact observed market series. */
-    public function record(array $input, bool $fromFeed = false): void
+    public function record(array $input, bool $fromFeed = false): string
     {
         $v = Validator::make($input, [
             'quote_id' => 'required|integer', 'build' => 'required|string|max:120', 'creator' => 'required|string|max:120',
-            'url' => 'required|url:https|max:1200', 'role' => ['required', Rule::in(['required', 'optional', 'upgrade'])],
+            'url' => 'required|url:https|max:1200', 'role' => ['required', Rule::in(['required', 'optional', 'upgrade', 'replaced', 'advised against', 'unknown'])],
             'evidence' => 'required|string|min:8|max:500', 'published_at' => 'required|date|before_or_equal:now',
         ])->validate();
         $q = DB::table('quotes')->where('id', $v['quote_id'])->whereIn('source', ['ggg-hourly', 'ninja-unique'])->first();
@@ -36,11 +36,38 @@ final class BuildResearch
             'role' => $v['role'], 'evidence' => $v['evidence'], 'quote_id' => $q->id,
             'published_at' => CarbonImmutable::parse($v['published_at'], 'UTC')->utc(), 'observed_at' => now('UTC'),
         ];
-        if ($fromFeed) {
-            DB::table('guide_dependencies')->insertOrIgnore($record);
-        } else {
-            DB::table('guide_dependencies')->upsert([$record], ['identity'], ['creator', 'build', 'role', 'evidence', 'published_at', 'origin']);
-        }
+        DB::transaction(function () use ($record, $id, $q, $fromFeed) {
+            $prior = DB::table('guide_dependencies')->where('identity', $id)->lockForUpdate()->first();
+            if ($prior && (($fromFeed && $prior->origin === 'manual') || $record['published_at']->lt($prior->published_at))) {
+                return;
+            }
+            DB::table('guide_dependencies')->upsert([$record], ['identity'], ['creator', 'build', 'role', 'evidence', 'published_at', 'origin', 'quote_id']);
+            $name = app(MarketNames::class)->guideCatalog($q->league)[$q->item] ?? null;
+            if ($name === null) {
+                return;
+            }
+            $claim = GuideRoles::match($record['evidence'], $name);
+            if (! $claim || $claim['role'] !== $record['role'] || $record['published_at']->lt(now()->subDays(14))) {
+                return;
+            }
+            $transition = $prior && $prior->creator === $record['creator'] && $prior->build === $record['build'] && $prior->role !== $record['role'];
+            if ($prior && $prior->creator === $record['creator'] && $prior->build === $record['build'] && $prior->role === $record['role']) {
+                return;
+            }
+            if (! $transition && ! preg_match('/\b(now|replaces|replaced)\b/i', $claim['excerpt'])) {
+                return;
+            }
+            $scope = ['q.item' => $q->item, 'q.league' => $q->league, 'q.source' => $q->source];
+            $held = DB::table('stash_lots')->join('quotes as q', 'quote_id', '=', 'q.id')->where($scope)->where('remaining', '>', 0)->exists();
+            $queued = DB::table('signals')->join('quotes as q', 'quote_id', '=', 'q.id')->where($scope)->where('status', 'Queued')->where('review_at', '>', now())->exists();
+            if ($held || $queued) {
+                $fields = collect($record)->only(['league', 'creator', 'build', 'role', 'published_at', 'url'])->all();
+                $fields += ['item' => $name, 'excerpt' => $claim['excerpt']];
+                DB::table('guide_changes')->insertOrIgnore($fields + ['fingerprint' => hash('sha256', json_encode([$fields, $q->item], JSON_THROW_ON_ERROR))]);
+            }
+        });
+
+        return $id;
     }
 
     public function candidates(string $league): array

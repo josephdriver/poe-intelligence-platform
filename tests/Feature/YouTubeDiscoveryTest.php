@@ -19,5 +19,9 @@ final class YouTubeDiscoveryTest extends TestCase
         $this->assertDatabaseHas('source_content', ['creator' => 'youtube:'.$channel, 'title' => 'Campaign build']);
         $this->assertSame(0, (new YouTubeDiscovery)->poll($channel, 'fixture'));
         Http::assertSentCount(3);
+        $this->travel(7)->hours();
+        $this->assertSame(0, (new YouTubeDiscovery)->poll($channel, 'fixture'));
+        $this->assertDatabaseCount('source_content', 1);
+        Http::assertSentCount(5);
     }
 }

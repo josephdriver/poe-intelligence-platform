@@ -13,7 +13,7 @@ final class CatalystAnalysis
         return $this->extractEvidence($text, $names)['mentions'];
     }
 
-    private function extractEvidence(string $text, array $names): array
+    public function extractEvidence(string $text, array $names, bool $remoteAllowed = true, bool $roles = false): array
     {
         $names = array_values(array_filter($names, fn ($name) => $name !== '' && mb_stripos($text, $name) !== false));
         $rows = [];
@@ -31,13 +31,36 @@ final class CatalystAnalysis
                 }
             }
         }
-        if ($rows) {
-            $inferred = app(EvidenceModel::class)->extract($text, array_column($rows, 'item'), $this->validate(...));
+        if ($rows && ($remoteAllowed || ! config('market.ai_remote'))) {
+            $inferred = app(EvidenceModel::class)->extract($text, array_column($rows, 'item'), $roles ? $this->validateRoles(...) : $this->validate(...), $roles);
             if ($inferred !== null) {
                 return ['mentions' => $inferred, 'extractor' => 'AI-assisted extraction'];
             }
         }
         return ['mentions' => array_values($rows), 'extractor' => 'Item-name match'];
+    }
+
+    private function validateRoles(array $output, array $allowed, string $source): array
+    {
+        $mentions = $output['mentions'] ?? null;
+        if (! is_array($mentions) || ! array_is_list($mentions)) {
+            throw new UnexpectedValueException('Invalid source passages.');
+        }
+        $rows = [];
+        foreach ($mentions as $mention) {
+            if (! is_array($mention) || ! is_string($mention['item'] ?? null) || ! is_string($mention['excerpt'] ?? null)) {
+                throw new UnexpectedValueException('Invalid source passage.');
+            }
+            $role = $mention['role'] ?? null;
+            $claim = GuideRoles::match($source, $mention['item']);
+            if ($role !== 'unknown' && (! $claim || $claim['role'] !== $role || ! str_contains($mention['excerpt'], $claim['excerpt']))) {
+                throw new UnexpectedValueException('Unsupported item role.');
+            }
+            unset($mention['role']);
+            $rows[] = $mention;
+        }
+
+        return $this->validate(['mentions' => $rows], $allowed, $source);
     }
 
     public function validate(array $output, array $allowed, string $text): array
@@ -47,7 +70,7 @@ final class CatalystAnalysis
             throw new UnexpectedValueException('Invalid mentions.');
         }
         foreach ($rows as $r) {
-            if (! is_array($r) || count($r) !== 2 || ! in_array($r['item'] ?? null, $allowed, true) || ! is_string($r['excerpt'] ?? null) || strlen($r['excerpt']) > 1200 || ! str_contains($text, $r['excerpt']) || stripos($r['excerpt'], $r['item']) === false) {
+            if (! is_array($r) || count($r) !== 2 || ! in_array($r['item'] ?? null, $allowed, true) || ! is_string($r['excerpt'] ?? null) || strlen($r['excerpt']) > 1200 || ! str_contains($text, $r['excerpt']) || ! preg_match('~(?<![\pL\pN_])'.preg_quote($r['item'], '~').'(?![\pL\pN_])~iu', $r['excerpt'])) {
                 throw new UnexpectedValueException('Unsupported evidence.');
             }
         }
@@ -69,7 +92,8 @@ final class CatalystAnalysis
             $label = $labels[$id] ?? $id;
             $names[$label] = $id;
         }
-        $evidence = $this->extractEvidence($content->title."\n".$content->body, array_keys($names));
+        $evidence = $this->extractEvidence($content->title."\n".$content->body, array_keys($names),
+            in_array($content->creator ?? '', config('market.remote_sources'), true));
         $count = 0;
         foreach ($evidence['mentions'] as $m) {
             $q = $markets[$names[$m['item']]];

@@ -6,6 +6,8 @@ return [
     'guide_feeds'=>array_values(array_filter(array_map('trim',explode(',',env('GUIDE_FEEDS',''))))),
     'guide_builds'=>array_values(array_filter(array_map('trim',explode(',',env('GUIDE_BUILD_NAMES',''))))),
     'owner_hash' => env('OWNER_PASSWORD_HASH'),
+    'remote_sources' => array_values(array_filter(array_map('trim', explode(',', env('AI_PERMITTED_SOURCES', ''))))),
+    'review_token_hash' => env('RESEARCH_REVIEW_TOKEN_SHA256'),
     'ai_remote' => env('AI_REMOTE_ENABLED', false),
     'ai_model' => env('AI_MODEL'),
     'ai_endpoint' => env('AI_CHAT_ENDPOINT'),

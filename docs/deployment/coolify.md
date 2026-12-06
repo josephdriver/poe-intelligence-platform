@@ -14,8 +14,24 @@ LOCAL_EXTRACTION_MODEL enables the OpenAI-compatible service on the PHP runtime'
 
 TELEGRAM_DAILY_DIGEST enables one eligible-opportunity summary per UTC date when the owner is outside quiet hours. Set MARKET_ITEM_ALIASES to a JSON object mapping source item IDs to names used in creator content.
 
-YOUTUBE_API_KEY and comma-separated YOUTUBE_CHANNELS enable metadata-only discovery every six hours. The adapter inspects up to ten uploads per configured channel per poll. Missing credentials disable the source. Inspect actual response and quota usage before enabling broad watchlists.
+Comma-separated YOUTUBE_CHANNELS enable six-hour public upload discovery. With YOUTUBE_API_KEY set, the adapter reads up to ten uploads through the Data API. Without a key it reads the public channel Atom feed.
 
 Open /operations to verify scheduler and worker heartbeats (stale after three minutes), provider status, failed-job count and UTC AI usage. Start both the scheduler and queue worker in the same cache namespace as the app.
 
 External OpenAI-compatible extraction is opt-in. Configure AI_REMOTE_ENABLED, AI_CHAT_ENDPOINT (HTTPS), AI_MODEL, AI_API_KEY, AI_INPUT_USD_PER_MILLION, AI_OUTPUT_USD_PER_MILLION and AI_DAILY_BUDGET_USD. Use the provider’s current rates, including any model-specific surcharges. The application reserves estimated spend before sending, caps the requested completion at 500 tokens, records reported usage and retains the reservation after ambiguous failures. Actual provider billing depends on its rates. Zero budget disables remote calls. No remote service was called in verification.
+
+## Source evidence and play-night alerts
+
+Configure approved publisher RSS or Atom URLs in GUIDE_FEEDS and named builds in GUIDE_BUILD_NAMES. Run `php artisan guides:discover` and inspect Build Watch. Each reference carries its published or revised time, author, item, role and excerpt. The parser recognizes explicit sentences such as “This build requires Gold Ring”, “Gold Ring is now optional”, “Gold Ring has been replaced” and “I advise against Gold Ring”. The dashboard also accepts an owner-attributed reference.
+
+Set YOUTUBE_CHANNELS to the selected UC channel IDs. Run `php artisan community:youtube` or wait for the six-hour poll. In Build Watch expand the upload, paste its authorized transcript and select the permission. The source evidence list links passages back to their video. The transcript permission checkbox separately allows remote processing.
+
+Enable AI_REMOTE_ENABLED with the HTTPS endpoint, API key, model, both per-million-token prices and a positive AI_DAILY_BUDGET_USD. AI_PERMITTED_SOURCES is a comma-separated list of source identities cleared for remote processing, such as `guide-feed:maxroll.gg` or `youtube:UC…`. Imported transcripts carry their own permission. The hourly `research:passages` job checks guide and video evidence. Repeated prompts reuse their recorded result. Operations shows the UTC daily allocation.
+
+Inspect `php artisan alerts:guide-changes --preview` and `php artisan alerts:session --preview` before enabling scheduled Telegram delivery. Confirm which scheduler owns the bot. With TELEGRAM_SCHEDULED enabled, pending guide changes are checked every minute. Play-night guide entries have independent delivery receipts. A row left in sending or unknown after an interrupted send requires checking the owner's chat before retrying.
+
+## Three-hour Codex review job
+
+The job needs a dedicated high-entropy bearer token. Store its lowercase SHA-256 digest in RESEARCH_REVIEW_TOKEN_SHA256 and the token itself in the job's secret store. Use HTTPS. The token permits only the two research routes. Keep the dashboard owner password separate.
+
+For each run, fetch `GET /api/research/inbox` with the bearer token. The JSON object maps current tickets to evidence packets. If empty, finish without writing. For each applicable ticket, inspect its exact item and citations, then send the same bearer token and a JSON object to `POST /api/research/reviews` containing ticket, role, check and optional integer content_id. Choose bid, spread, baseline or guide for the check. Choose required, optional, replaced, advised against or unclear for the role. Use unclear when no citation supports a role and omit content_id when there is no source. A 204 acknowledges a stored or repeated review. A 422 requires re-reading the inbox. The job has no Telegram delivery role. Verify cutover of the previous job before scheduling the production target.

@@ -28,6 +28,12 @@ final class ResearchReview
                 ->where(['q.league' => $market->league, 'q.item' => $s['item'], 'q.source' => $market->source, 'q.denomination' => $market->denomination])
                 ->whereBetween('c.published_at', [now()->subHours(48), now()])->orderByDesc('o.analysed_at')->orderByDesc('o.id')
                 ->limit(12)->get(['c.id', 'c.title', 'c.url', 'o.excerpt'])->unique('id')->values()->all();
+            $passages = DB::table('source_passages as p')->join('source_content as c', 'c.id', '=', 'p.content_id')
+                ->where(fn ($q) => $q->where('p.section', '!=', 'transcript')->orWhereIn('p.content_id', DB::table('video_transcripts')->where('remote_allowed', true)->select('content_id')))
+                ->where(['p.league' => $market->league, 'p.item' => $s['item']])->whereBetween('c.published_at', [now()->subHours(48), now()])
+                ->orderByDesc('c.published_at')->orderBy('c.id')->orderBy('p.section')->limit(12)
+                ->get(['c.id', 'c.title', 'c.url', 'p.section', 'p.excerpt', 'p.role']);
+            $sources = array_merge($sources, $passages->all());
             $hour = \Carbon\CarbonImmutable::parse($s['at'], 'UTC');
             $previous = DB::table('quotes')->where((array) $market)->where('item', $s['item'])
                 ->whereBetween('observed_at', [$hour->subDay(), $hour->subHour()])->pluck('price');

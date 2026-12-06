@@ -24,9 +24,26 @@ Route::middleware(OwnerAccess::class)->group(function () {
         }
         $history = DB::table('build_predictions')->where('league', $league)->latest('detected_at')->limit(20)->get();
 
+        $sources = DB::table('source_content')->where(fn ($q) => $q->where('creator', 'like', 'youtube:%')->orWhere('creator', 'like', 'guide-feed:%'))->latest('published_at')->limit(100)->get();
+        $references = DB::table('guide_dependencies as g')->join('quotes as q', 'q.id', '=', 'g.quote_id')->where('g.league', $league)
+            ->latest('g.published_at')->limit(100)->get(['g.*', 'q.item']);
         return view('build-watch', ['league' => $league, 'items' => $items, 'labels' => app(MarketNames::class)->all(), 'rows' => $research->candidates($league),
-            'settings' => $settings, 'alerts' => $settings ? $brief->lines($settings) : [], 'leads' => $leads, 'history' => $history]);
+            'settings' => $settings, 'alerts' => $settings ? $brief->lines($settings) : [], 'leads' => $leads, 'history' => $history,
+            'sources' => $sources, 'references' => $references,
+            'passages' => DB::table('source_passages')->whereIn('content_id', $sources->pluck('id'))->where('league', $league)->get()->groupBy('content_id'),
+            'transcripts' => DB::table('video_transcripts')->whereIn('content_id', $sources->pluck('id'))->pluck('permission', 'content_id')]);
     });
+    Route::post('/build-watch/videos/{id}/transcript', function (Request $request, int $id) {
+        $v = $request->validate(['body' => 'required|string|max:100000', 'permission' => 'required|in:creator-supplied,authorized', 'remote_allowed' => 'sometimes|accepted']);
+        DB::transaction(function () use ($id, $v, $request) {
+            abort_unless(DB::table('source_content')->where('id', $id)->where('creator', 'like', 'youtube:%')->lockForUpdate()->first(), 404);
+            DB::table('video_transcripts')->updateOrInsert(['content_id' => $id], [
+                'body' => $v['body'], 'permission' => $v['permission'], 'remote_allowed' => $request->boolean('remote_allowed'), 'imported_at' => now(),
+            ]);
+        });
+        app(\App\Economy\SourcePassages::class)->refresh($id);
+        return redirect('/build-watch');
+    })->whereNumber('id');
     Route::post('/build-watch/guide', function (Request $request, BuildResearch $research) {
         $research->record($request->all());
 

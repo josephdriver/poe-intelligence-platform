@@ -32,8 +32,14 @@ final class ResearchReviewTest extends TestCase
                 $this->assertDatabaseCount('research_reviews', 0);
             }
         }
-        $review->record($input);
-        $review->record($input);
+        $this->getJson('/api/research/inbox')->assertUnauthorized();
+        config(['market.review_token_hash' => hash('sha256', 'scoped-test')]);
+        $this->withToken('scoped-test')->getJson('/api/research/inbox')->assertOk()->assertJsonPath("$ticket.signal", $signal);
+        $this->postJson('/api/research/reviews', $input)->assertNoContent();
+        $this->postJson('/api/research/reviews', $input)->assertNoContent();
+        config(['market.owner_hash' => password_hash('owner-test', PASSWORD_BCRYPT)]);
+        $this->get("/opportunities/$signal")->assertUnauthorized();
+        config(['market.owner_hash' => null]);
         $this->assertDatabaseCount('research_reviews', 1);
         $this->assertSame([], $review->pending());
         $this->get("/opportunities/$signal")->assertSee('Prior 24h median 4 across 1 observed hours');

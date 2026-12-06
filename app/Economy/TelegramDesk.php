@@ -17,6 +17,7 @@ final class TelegramDesk
             $settings = DB::table('session_briefs')->where('league', config('market.league'))->first();
             $lines = $settings ? app(SessionBrief::class)->lines($settings) : collect(app(NotificationPreview::class)->observed())->map(fn ($a) => $a['title'].' · '.$a['capital'].' '.$a['unit'].' · /check '.$a['id'])->take(4)->all();
 
+            $lines = array_merge(app(TelegramAlerts::class)->guideChanges((string) config('market.league'), true, true), $lines);
             return $lines ? implode("\n\n", $lines) : 'No fresh leads meet your configured budget and evidence limits.';
         }
         if (in_array($cmd, ['/stash', '/listing', '/stash_sold'], true)) {

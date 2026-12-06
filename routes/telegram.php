@@ -43,3 +43,17 @@ Route::post('/telegram/callback', function (Request $request) {
         return response()->json(['method' => 'answerCallbackQuery', 'callback_query_id' => $receipt, 'text' => mb_substr($answer, 0, 200)]);
     });
 })->middleware('throttle:30,1');
+
+Route::middleware(['throttle:30,1', \App\Http\Middleware\ResearchAccess::class])->prefix('research')->group(function () {
+    Route::get('/inbox', fn (\App\Economy\ResearchReview $review) => response()->json((object) $review->pending()));
+    Route::post('/reviews', function (Request $request, \App\Economy\ResearchReview $review) {
+        abort_unless($request->isJson(), 415);
+        abort_if(strlen($request->getContent()) > 8192, 413);
+        try {
+            $review->record($request->json()->all());
+        } catch (InvalidArgumentException $error) {
+            abort(422, $error->getMessage());
+        }
+        return response()->noContent();
+    });
+});

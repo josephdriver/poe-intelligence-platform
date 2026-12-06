@@ -77,7 +77,7 @@ final class GuideFeeds
             if ($this->host($link) !== $host || ! preg_match('~^/(?:poe-?2|path-of-exile-2)/.+~i', parse_url($link, PHP_URL_PATH) ?? '')) {
                 continue;
             }
-            $date = $field('./*[local-name()="published" or local-name()="pubDate"]');
+            $date = $field('./*[local-name()="updated"]') ?: $field('./*[local-name()="published" or local-name()="pubDate"]');
             $title = $field('./*[local-name()="title"]');
             if (! $title || ! $date) {
                 continue;
@@ -98,8 +98,9 @@ final class GuideFeeds
             $count += DB::table('source_content')->insertOrIgnore($identity + $record + ['discovered_at' => now()]);
             DB::table('source_content')->where($identity)->update($record);
             DB::transaction(function () use ($link, $title, $body, $author, $time) {
-                DB::table('guide_dependencies')->where(['origin' => 'feed', 'url' => rtrim($link, '/'), 'league' => config('market.league')])->delete();
-                $this->match($link, $title, $body, $author, $time);
+                $current = $this->match($link, $title, $body, $author, $time);
+                DB::table('guide_dependencies')->where(['origin' => 'feed', 'url' => rtrim($link, '/'), 'league' => config('market.league')])
+                    ->where('published_at', '<=', $time)->whereNotIn('identity', $current)->delete();
             });
         }
         if ($tag = $result->header('ETag')) {
@@ -109,28 +110,31 @@ final class GuideFeeds
         return $count;
     }
 
-    private function match(string $url, string $title, string $body, string $author, CarbonImmutable $published): void
+    private function match(string $url, string $title, string $body, string $author, CarbonImmutable $published): array
     {
         $league = (string) config('market.league');
-        if (! $author || ! $league || stripos($title.' '.$body, $league) === false) {
-            return;
+        if (! $author || ! $league || ! preg_match('~(?<![\pL\pN])'.preg_quote($league, '~').'(?![\pL\pN])~iu', $title.' '.$body)) {
+            return [];
         }
-        $builds = array_values(array_filter(config('market.guide_builds', []), fn ($build) => stripos($title, $build) !== false));
+        $builds = array_values(array_filter(config('market.guide_builds', []), fn ($build) => preg_match('~(?<![\pL\pN])'.preg_quote($build, '~').'(?![\pL\pN])~iu', $title)));
         if (count($builds) !== 1) {
-            return;
+            return [];
         }
-        $labels = app(MarketNames::class)->all();
+        $labels = app(MarketNames::class)->guideCatalog($league);
         $items = DB::table('quotes')->where('league', $league)->whereIn('source', ['ninja-unique', 'ggg-hourly'])->groupBy('item', 'source', 'denomination')->selectRaw('MAX(id) as id,item,source,denomination')->get();
-        $shortNames = DB::table('guide_item_names')->get()->groupBy('name')->filter(fn ($g) => $g->count() === 1)
-            ->mapWithKeys(fn ($g) => [$g->first()->item => $g->first()->name]);
+        $current = [];
         foreach ($items as $q) {
-            $name = $labels[$q->item] ?? $shortNames->get($q->item) ?? $q->item;
-            // Strict affirmative wording prevents optional upgrades and negative mentions from becoming investment evidence.
-            $pattern = '~(?:^|[.!?]\s+)((?:This build requires|Required item:)\s+'.preg_quote($name, '~').'(?=[.!?]|$))~iu';
-            if (! preg_match($pattern, $body, $hit)) {
+            if (! isset($labels[$q->item])) {
                 continue;
             }
-            app(BuildResearch::class)->record(['quote_id' => $q->id, 'url' => $url, 'build' => $builds[0], 'creator' => $author, 'published_at' => $published, 'evidence' => $hit[1], 'role' => 'required'], true);
+            $name = $labels[$q->item];
+            $claim = GuideRoles::match($body, $name);
+            if ($claim) {
+                $current[] = app(BuildResearch::class)->record(['quote_id' => $q->id, 'url' => $url, 'build' => $builds[0],
+                    'creator' => $author, 'published_at' => $published, 'evidence' => $claim['excerpt'], 'role' => $claim['role']], true);
+            }
         }
+
+        return $current;
     }
 }

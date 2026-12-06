@@ -40,6 +40,26 @@ final class MarketNames
         return count($names);
     }
 
+    /** Each readable name must resolve to a single item across current observed markets. */
+    public function guideCatalog(string $league): array
+    {
+        $labels = $this->all() + DB::table('guide_item_names')->pluck('name', 'item')->all();
+        $items = DB::table('quotes')->where('league', $league)->whereIn('source', ['ninja-unique', 'ggg-hourly'])->distinct()->pluck('item');
+        $byName = [];
+        foreach ($items as $item) {
+            $name = $labels[$item] ?? $item;
+            $byName[mb_strtolower($name)][$item] = $name;
+        }
+        $catalog = [];
+        foreach ($byName as $variants) {
+            if (count($variants) === 1) {
+                $catalog += $variants;
+            }
+        }
+
+        return $catalog;
+    }
+
     public function all(): array
     {
         return config('market.aliases') + DB::table('market_names')->pluck('name', 'item')->all();
