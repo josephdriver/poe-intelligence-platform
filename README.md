@@ -15,6 +15,8 @@ php artisan serve --host=127.0.0.1 --port=8781
 ```
 Open http://127.0.0.1:8781. Review an opportunity, queue it, confirm a manual one-unit purchase and record its sale from Portfolio. The Performance view tracks observed synthetic price changes independently of these decisions.
 
+Open [Build Watch](http://127.0.0.1:8781/build-watch) to inspect guide roles, discover uploads and import permitted transcripts. Set MARKET_LEAGUE to the league in the observed quotes. Set YOUTUBE_CHANNELS to the creator channel ID and run `php artisan community:youtube` to fetch the public feed. The Laravel scheduler repeats collection every six hours. Local verification used Zizaran (`UCAG3CiKOUkQysyKCXSFEBPA`). [Integration configuration](docs/deployment/coolify.md)
+
 ## Verification
 ```sh
 php artisan test
