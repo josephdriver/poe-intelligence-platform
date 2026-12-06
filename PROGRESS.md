@@ -1,6 +1,6 @@
 # Release handoff · 6 December 2026 (Brisbane)
 
-**Active milestone: verify production.** Coolify completed the initial five-service deployment of `8793835`. HTTPS at <https://poe.apps.wattlewire.com/up> returned 200 with certificate validation enabled. Anonymous requests to / and /operations returned 401. Production has independent PostgreSQL storage. A GGG collector configuration is staged for the next deployment. Owner login, heartbeats, a persisted observation, web restart and recovery still require runtime evidence.
+**Production release.** Coolify deployed `6de87e0cbe3522d6ba48ccef5811fabced95bcab` on 6 December (Brisbane). The exact revision passed GitHub Actions. Production PostgreSQL had 27 migrations, 499 GGG quotes for Forbidden Rites through 5 December 22:00 UTC, zero trades and zero reviews. Scheduler and worker heartbeats were recent. The inventory and cursor survived a web-only restart and matched an isolated PostgreSQL restore. HTTPS /up returned 200 and anonymous /operations returned 401. After correcting a malformed verifier and redeploying, the Keychain owner login returned 200 for /observatory and /operations, and the home page redirected to the observed dashboard. The authenticated operations page showed both recent heartbeats. One collection attempt at 22:20 UTC was recorded as failed after two successful imports. Off-host backup storage, Telegram delivery and production Codex writeback remain outstanding.
 
 **Research update.** Commit `1cd83f6` adds ordered-entry comparison on observed opportunities. The local suite passed 49 tests and 287 assertions. TypeScript and Vite passed. GitHub Actions passed the SQLite/browser and PostgreSQL/race jobs on the same commit. Decision-time budget and expiry constrain prospective entry. Historical wallet limits remain unknown. The 24- and 72-hour results use a strictly later exit and compare with holding the same starting currency.
 
@@ -32,7 +32,7 @@ unset DB_DATABASE
 
 **Production preflight.** Coolify has a separate PoE Intelligence project and production Compose resource on the sole configured Root Team server. Wattlewire Launch had no servers. At preflight there were 2 cores, 1.3 GiB available RAM and 60 GiB free disk. Wildcard DNS resolved, and there was no matching hostname in existing container labels or dynamic proxy files. Production-mode localhost checks with an empty owner hash returned 401 for /, /demo and /operations, and 200 for /up.
 
-**Production resume.** In the new resource only, save the owner bcrypt hash as a literal runtime variable. Deploy `1cd83f6` or a tested descendant with the staged GGG settings. Run these commands in its app container:
+**Production checks.** Run these commands in its app container:
 
 ```sh
 php artisan migrate --force
@@ -43,7 +43,7 @@ php artisan tinker --execute='dump(app(App\Economy\Operations::class)->snapshot(
 php artisan research:inbox
 ```
 
-Verify owner login over HTTPS, compare the observed inventory before and after restarting only the web service, then follow the isolated restore procedure in `docs/deployment/recovery.md`. Off-host backup needs an owner-controlled destination. Keep Telegram delivery disabled until ownership of the old scheduler is known.
+For ongoing recovery checks follow `docs/deployment/recovery.md`. The next recovery task is a scheduled encrypted backup to an owner-controlled off-host destination. Keep Telegram delivery disabled until ownership of the old scheduler is known.
 
 **Data and automation.** The original cloud container was absent from the local Docker inventory. Its SQLite database and automation definition were unavailable here. The last documented three-hour job targets `docker exec poe-terminal-dev php artisan research:inbox` and writes reviews there. The historical handoff reported 178 reviews across 177 signals, zero linked community citations, zero real trades and 290 target touches from 299 completed prospective 24-hour paths. Those counts belong to the cloud database. Production starts with separate storage. No history transfer or alert cutover has been performed.
 
