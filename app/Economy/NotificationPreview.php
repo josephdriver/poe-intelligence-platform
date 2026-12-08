@@ -14,7 +14,7 @@ final class NotificationPreview
         ])->all();
     }
 
-    public function observed(): array
+    public function observed(bool $proactive = false): array
     {
         $markets=DB::table('quotes')->where('source','ggg-hourly')->where('observed_at','>=',now()->subHours(2))->distinct()->get(['league','source','denomination']);
         $labels=app(MarketNames::class)->all();
@@ -27,12 +27,12 @@ final class NotificationPreview
                 if (!$s['affordable'] || $s['origin'] !== 'observed') continue;
                 $review = ResearchReview::latest($s['id']);
                 $result[]=['id'=>$s['id'],'suppression_key'=>implode('|',[$market->league,$market->source,$market->denomination,$s['item'],$s['strategy']]),
-                    'title'=>$labels[$s['item']]??$s['item'],'reason'=>$s['strategy'].' in the delayed GGG exchange digest.',
+                    'strategy'=>$s['strategy'], 'title'=>$labels[$s['item']]??$s['item'],'reason'=>$s['strategy'].' in the delayed GGG exchange digest.',
                     'capital'=>$s['price'],'unit'=>$labels[$market->denomination]??$market->denomination,'league'=>$market->league,'profit'=>null,
                     'risk'=>$review ? 'Research check: '.$review->verification.' Guide role: '.$review->role.'. '.($review->url ?? '') : 'Manual bid, ask and size verification required.','expires'=>$s['expiry'],
                     'verification'=>TelegramDesk::links($s['id'],(object)['source'=>$market->source,'observed_at'=>$s['at']]), 'url'=>url('/opportunities/'.$s['id'])];
             }
         }
-        return $result;
+        return app(RecommendationPreferences::class)->rank($result, 'poe2', $proactive);
     }
 }

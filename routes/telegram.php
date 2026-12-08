@@ -14,6 +14,14 @@ Route::post('/telegram/callback', function (Request $request) {
         abort_unless(($msg['chat']['type'] ?? null) === 'private' && (string) ($msg['chat']['id'] ?? '') === $owner && (string) ($msg['from']['id'] ?? '') === $owner, 403);
         $update = $request->input('update_id');
         abort_unless(is_int($update) && $update >= 0, 422);
+        if (config('market.telegram_bug_reports_enabled') && isset($msg['photo'])) {
+            $reference = app(\App\Economy\TelegramBugReportIntake::class)->capture($msg, $owner);
+
+            return $reference === null ? response()->noContent() : response()->json([
+                'method' => 'sendMessage', 'chat_id' => $owner,
+                'text' => "Bug report {$reference} opened. Screenshot metadata only; no repair started.",
+            ]);
+        }
         if (! is_string($msg['text'] ?? null)) {
             return response()->noContent();
         }

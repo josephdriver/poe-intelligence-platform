@@ -14,7 +14,7 @@ final class SessionBrief
         return $local->hour === (int) $settings->hour && in_array((string) $local->dayOfWeekIso, explode(',', $settings->days), true);
     }
 
-    public function lines(object $settings): array
+    public function lines(object $settings, bool $proactive = true): array
     {
         $labels = app(MarketNames::class)->all();
         $unit = $labels[$settings->denomination] ?? $settings->denomination;
@@ -48,7 +48,7 @@ final class SessionBrief
                 break;
             }
         }
-        foreach (app(NotificationPreview::class)->observed() as $alert) {
+        foreach (app(NotificationPreview::class)->observed($proactive) as $alert) {
             if ($alert['league'] !== $settings->league || $alert['unit'] !== $unit || $alert['capital'] > $settings->entry_cap) {
                 continue;
             }

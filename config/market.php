@@ -3,6 +3,7 @@
 use App\Economy\DiscountWithTurnover;
 
 return [
+    'telegram_bug_reports_enabled' => env('TELEGRAM_BUG_REPORTS_ENABLED', false),
     'guide_feeds'=>array_values(array_filter(array_map('trim',explode(',',env('GUIDE_FEEDS',''))))),
     'guide_builds'=>array_values(array_filter(array_map('trim',explode(',',env('GUIDE_BUILD_NAMES',''))))),
     'owner_hash' => env('OWNER_PASSWORD_HASH'),

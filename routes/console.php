@@ -60,7 +60,7 @@ Artisan::command('community:discover', function (CreatorDiscovery $discovery) {
 });
 Schedule::command('community:discover')->everySixHours()->withoutOverlapping();
 Artisan::command('alerts:send {--demo}', function (TelegramAlerts $transport, NotificationPreview $preview) {
-    foreach ($this->option('demo') ? $preview->forDemo() : $preview->observed() as $alert) {
+    foreach ($this->option('demo') ? $preview->forDemo() : $preview->observed(true) as $alert) {
         if (!$this->option('demo') && DB::table('session_briefs')->where('league',$alert['league'])->exists()) continue;
         $this->line($alert['title'].' · '.$transport->send($alert));
     }
@@ -98,7 +98,7 @@ if (config('market.ninja_enabled')) {
 }
 Artisan::command('alerts:digest', function (TelegramAlerts $telegram, NotificationPreview $preview) {
     $sessionLeagues=DB::table('session_briefs')->pluck('league');
-    $this->line($telegram->digest(array_values(array_filter($preview->observed(),fn($alert)=>!$sessionLeagues->contains($alert['league'])))));
+    $this->line($telegram->digest(array_values(array_filter($preview->observed(true),fn($alert)=>!$sessionLeagues->contains($alert['league'])))));
 });
 if (config('market.telegram_digest')) {
     Schedule::command('alerts:digest')->hourly()->withoutOverlapping();
@@ -235,3 +235,6 @@ Artisan::command('research:passages', function (App\Economy\SourcePassages $pass
         });
 });
 Schedule::command('research:passages')->hourly()->withoutOverlapping();
+
+// Remove short-lived album metadata even after the intake flag is disabled.
+Schedule::call(fn () => app(\App\Economy\TelegramBugReportIntake::class)->purgeExpired())->name('telegram-bug-report-purge')->hourly()->withoutOverlapping();
