@@ -19,3 +19,11 @@ timeout 20 /path/to/luajit /absolute/path/to/tests/fixtures/pob/fireball-ring.lu
 ```
 
 Next: compare one actual build and exact item with the matching desktop application, then verify rejection of unsupported inputs and isolate an optional read-only calculation runner from the Laravel web and Telegram services. Pin both engine and data versions; treat unexpected tree or import warnings as an incomplete result. No integration command or endpoint is enabled.
+
+## Private Telegram staging runner, 8 December 2026
+
+Select the Dockerfile target `pob-staging` for the isolated staging web resource. The target builds the two pinned community engines and LuaJIT. PHP sends a bounded request to a local Unix socket. Each calculation uses a separate unprivileged, network-isolated worker. The ordinary web build does not include the engines.
+
+Select the snapshot scope with `/pob use poe1 | League | Character` (or `poe2`). Send an XML export as a Telegram document captioned `/pob`, or paste the compact export after `/pob import`. The application encrypts the stored export. For an off-guide decision, ask “Where should I spend 3 points for damage?”, “why that route?” or “I prefer life while levelling”. The search compares reachable paths within a bounded budget, holding character level fixed. For an item, send “Compare Ring 1” and paste its exact text on the next line. For a skill, try “try gem Fireball at level 19 in group 1 socket 1”.
+
+Both engines completed gear, gem and passive changes on staging. A separate local check loaded the public Toxic Rain guide export and reproduced its exported baseline skill DPS (3672.717), life (5962) and ES (0). The final runner checks available exported baseline metrics before returning a comparison. Reproduce a changed item, gem and tree in each corresponding desktop release before relying on numerical recommendations. The PoE 2 pin covers its older tree data and needs revalidation for 1.0.
