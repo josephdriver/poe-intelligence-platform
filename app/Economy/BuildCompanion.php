@@ -12,6 +12,10 @@ final class BuildCompanion
         $text = trim($text, " \t\r\n.!?");
         $gamePattern = '(?:poe|path of exile)\s*([12])';
         $start = preg_match('/\b(?:starter builds?|(?:pick|choose) (?:me )?a build|builds? (?:to start|for a new character))\b/i', $text) === 1;
+        if (!$start && preg_match('/\b(?:poe|path of exile)\s*1\b/i', $text)) {
+            $start = (bool) preg_match('/\b(?:what|which|recommend|suggest|looking for|help me find)\b.*\b(?:play|starter|builds?|roll)\b/i', $text)
+                && !preg_match('/\b(?:upgrade|level|gear|boss|popular)\b/i', $text);
+        }
         $choice = preg_match('/^use (.{1,80}) for ([a-z0-9_-]{1,32}) in '.$gamePattern.'$/iD', $text, $pick) === 1;
         $upgrade = preg_match('/^what should ([a-z0-9_-]{1,32}) upgrade in '.$gamePattern.' at level (\d{1,3}) act (\d{1,2})$/iD', $text, $progress) === 1;
         if (! $start && ! $choice && ! $upgrade) {

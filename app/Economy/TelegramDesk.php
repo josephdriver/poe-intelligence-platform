@@ -85,6 +85,9 @@ final class TelegramDesk
             return $rows->map(fn ($r) => $r->status.' · '.($names[$r->item] ?? $r->item).' · /check '.$r->id)->implode("\n") ?: 'No reserved entries or open positions.';
         }
         if (! in_array($cmd, ['/check', '/queue_item', '/dismiss', '/release', '/bought', '/sold'], true)) {
+            if (!str_starts_with($text, '/') && DB::table('companion_play_sessions')->where(['owner' => 'telegram', 'game' => 'poe1'])->exists()) {
+                return 'I’m unsure what you mean. Are you choosing a build, asking about boss fights or gear, or updating your character?';
+            }
             return "/vendor ITEM TEXT · quick pre-vendor check\n/brief · current leads\n/stash · owned lots\n/listing LOT QUANTITY PRICE_PER_UNIT · manual listing draft\n/stash_sold LOT QUANTITY TOTAL_NET_PROCEEDS · record completed stash sale\n/queue · reservations and open positions\n/check ID · prices, evidence and manual listing checklist\n/queue_item ID · reserve capital\n/dismiss ID or /release ID\nAfter a completed one-unit trade, record its actual cost or net proceeds with /bought ID AMOUNT or /sold ID AMOUNT.";
         }
         if (! preg_match('/^[1-9][0-9]{0,17}$/D', $parts[0] ?? '')) {

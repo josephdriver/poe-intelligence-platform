@@ -18,7 +18,7 @@ final class Poe1PlaySession
         DB::table('companion_play_sessions')->updateOrInsert(['owner' => 'telegram'], [
             'game' => $game, 'league' => $league, 'build' => $build,
             'character_key' => $name === null ? null : strtolower($name),
-            'lookup_request' => null, 'lookup_approved' => false, 'lookup_result' => null,
+            'suggested_build' => null, 'lookup_request' => null, 'lookup_approved' => false, 'lookup_result' => null,
         ]);
     }
 
@@ -42,6 +42,7 @@ final class Poe1PlaySession
 
     public function command(string $text): ?string
     {
+        $utterance = trim($text);
         $text = trim($text, " \t\r\n.!?");
         if (preg_match('/^(?:which|what|show)(?: are the)? (?:current )?poe\s*1 leagues(?: are active)?$/i', $text)) {
             $capture = DB::table('companion_league_captures')->where('game', 'poe1')->first();
@@ -53,7 +54,7 @@ final class Poe1PlaySession
             return implode(', ', $names)."\nLast checked {$capture->retrieved_at} UTC · {$capture->source}";
         }
         $session = $this->session()->first();
-        if (! $session || $session->game !== 'poe1' || preg_match('/\bpoe\s*2\b/i', $text)) {
+        if (! $session || $session->game !== 'poe1' || preg_match('/\b(?:poe|path of exile)\s*2\b/i', $text)) {
             return null;
         }
         $edition = config('build_companion.poe1');
@@ -65,6 +66,9 @@ final class Poe1PlaySession
         }
         $guides = $edition['guides'];
         $scope = ['game' => 'poe1', 'league' => $session->league];
+        if (($answer = app(BuildDialogue::class)->reply(str_ends_with($utterance, '?') ? $text.'?' : $text, $session, $guides)) !== null) {
+            return $answer;
+        }
         foreach ($guides as $name => $guide) {
             if (preg_match('/^(?:i(?:’|\x27)ll take |let(?:’|\x27)s (?:try|go with) |pick |use )?'.preg_quote($name, '/').'$/iu', $text)) {
                 $this->focus('poe1', $session->league, $name);
@@ -199,6 +203,7 @@ final class Poe1PlaySession
             default => null,
         };
         if ($build) {
+            $this->session()->update(['suggested_build' => $build]);
             return "$build · ".$guides[$build]['pitch']."\n".$guides[$build]['switch']."\n".$guides[$build]['source']."\nSay “Pick {$build}” to see the pathway.";
         }
         $this->session()->update(['lookup_request' => mb_substr($text, 0, 240), 'lookup_approved' => false, 'lookup_result' => null]);
