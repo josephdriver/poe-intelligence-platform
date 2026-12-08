@@ -1,0 +1,28 @@
+# PoE 2 Loot Watch | Pickup-time cues, not live valuations.
+
+# Curated preview. Verify in-game on the patch you play.
+
+# Pink: selected standout currencies (any build).
+Show
+    BaseType == "Divine Orb" "Mirror of Kalandra" "Perfect Jeweller's Orb"
+    SetFontSize 45
+    SetTextColor 255 255 255 255
+    SetBorderColor 255 110 190 255
+    SetBackgroundColor 62 0 38 255
+    PlayAlertSound 6 200
+    MinimapIcon 0 Pink Star
+
+# Cyan: rare with high unidentified tier. Inspect rolls before judging value.
+Show
+    Rarity Rare
+    Identified False
+    UnidentifiedItemTier >= 4
+    SetFontSize 40
+    SetTextColor 190 255 250 255
+    SetBorderColor 0 225 208 255
+    SetBackgroundColor 0 48 44 255
+    PlayAlertSound 2 125
+    MinimapIcon 1 Cyan Diamond
+
+# Standalone preview: leave all other drops visible.
+Show

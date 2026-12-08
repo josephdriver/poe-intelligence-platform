@@ -263,3 +263,22 @@ Artisan::command('companion:character-probe {game} {league} {character} {--user-
         'skill_item_entries' => $snapshot['skills'] === null ? null : count($snapshot['skills']),
     ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
 });
+
+Artisan::command('companion:loot-filter {--rare-tier=4} {--unique-base=*} {--prepend}', function (App\Economy\Poe2LootWatch $loot) {
+    $tier = (string) $this->option('rare-tier');
+    if (! in_array($tier, ['4', '5'], true)) {
+        $this->error('Use --rare-tier=4 or --rare-tier=5.');
+
+        return 1;
+    }
+
+    try {
+        $filter = $loot->filter((array) $this->option('unique-base'), (int) $tier, (bool) $this->option('prepend'));
+    } catch (InvalidArgumentException $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+
+    $this->output->getOutput()->write($filter, false, \Symfony\Component\Console\Output\OutputInterface::OUTPUT_RAW);
+});
