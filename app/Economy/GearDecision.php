@@ -42,6 +42,11 @@ final class GearDecision
         $lines[] = $session->game === 'poe1' && $candidate['links'] < $equipped['links']
             ? 'Keep your equipped item until you can preserve the links your skill uses.'
             : 'Check requirements and other rolls before equipping. Use a private PoB export for the whole-build effect.';
+        if ($session->build) {
+            DB::table('companion_play_facts')->updateOrInsert(['game' => $session->game, 'league' => $session->league,
+                'character_key' => $session->character_key, 'build' => $session->build, 'fact' => 'gear_choice'],
+                ['value' => mb_substr($equipped['base'].' or '.$candidate['base'], 0, 160), 'reported_at' => now('UTC')]);
+        }
         return implode("\n", $lines);
     }
 

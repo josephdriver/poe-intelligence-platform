@@ -29,7 +29,11 @@ final class FilterDelivery
             $characters[] = ['name' => $name, 'build' => 'Owner watchlist', 'level' => 1,
                 'targets' => $items->map(fn ($row) => ['base' => $row->base])->values()->all()];
         }
-        $proposal = app(Poe2LootPlan::class)->preview($scope + ['characters' => $characters], $stored['snapshot'] ?? null);
+        try {
+            $proposal = app(Poe2LootPlan::class)->preview($scope + ['characters' => $characters, 'market' => $this->market($scope)], $stored['snapshot'] ?? null);
+        } catch (\InvalidArgumentException $exception) {
+            return 'Could not build this filter preview. '.$exception->getMessage();
+        }
         $content = ['snapshot' => $proposal['snapshot'], 'prefix' => $proposal['filter_prefix']];
         if (str_starts_with(strtolower($text), 'roll back')) {
             $prior = (clone $history)->skip(1)->first();
@@ -45,6 +49,40 @@ final class FilterDelivery
             $history->insert($scope + ['targets' => json_encode($content, JSON_THROW_ON_ERROR), 'created_at' => now('UTC')]);
         }
         return "Saved PoE 2 review for {$s->league} · {$scope['patch']}. Patch validation is required before installation.";
+    }
+
+    private function market(array $scope): ?array
+    {
+        if ($scope['league'] !== config('build_companion.poe2.league') || now()->gte(config('build_companion.poe2.review_before'))) {
+            return null;
+        }
+        $names = app(MarketNames::class)->all();
+        $divine = array_keys($names, 'Divine Orb', true);
+        $series = DB::table('quotes')->where(['league' => $scope['league'], 'source' => 'ggg-hourly', 'category' => 'Exchange commodity'])
+            ->whereIn('denomination', array_merge(['divine'], $divine))->whereBetween('observed_at', [now()->subHours(30), now()]);
+        $last = (clone $series)->max('observed_at');
+        if (! $last || now()->subHours(2)->gt($last)) {
+            return null;
+        }
+        $items = [];
+        $groups = $series->orderBy('observed_at')->get()->groupBy(fn ($row) => $row->denomination.'|'.$row->item);
+        foreach ($groups as $rows) {
+            $latest = $rows->last();
+            $base = $names[$latest->item] ?? null;
+            $hour = \Carbon\CarbonImmutable::parse($last, 'UTC');
+            $middle = $rows->last(fn ($r) => $hour->subHour()->gte($r->observed_at));
+            $first = $rows->last(fn ($r) => $hour->subHours(12)->gte($r->observed_at));
+            if (! in_array($base, ['Mirror of Kalandra', 'Divine Orb', 'Exalted Orb', 'Chaos Orb', 'Orb of Annulment', 'Orb of Chance', 'Vaal Orb'], true) || $latest->observed_at !== $last || ! $middle || ! $first || $first->observed_at >= $middle->observed_at
+                || min($first->price, $middle->price, $latest->price) <= 0 || min($first->volume, $middle->volume, $latest->volume) < 10) {
+                continue;
+            }
+            // Use the middle observation as the reference unless it confirms the earlier move.
+            $prior = $middle->price >= 1.2 * $first->price && $latest->price >= $middle->price ? $first->price : $latest->price;
+            $items[$base] = ['kind' => 'currency', 'base' => $base, 'current' => (float) $latest->price, 'prior' => (float) $prior, 'units' => min(100000000, (int) $latest->volume)];
+        }
+        uasort($items, fn ($a, $b) => $b['current'] <=> $a['current'] ?: strcmp($a['base'], $b['base']));
+        return $scope + ['source' => 'ggg-hourly', 'origin' => 'observed', 'denomination' => 'divine',
+            'observed_at' => \Carbon\CarbonImmutable::parse($last, 'UTC')->toIso8601ZuluString(), 'items' => array_slice(array_values($items), 0, 48)];
     }
 
     public function file(string $owner): string

@@ -105,6 +105,9 @@ final class TownCompanion
         }
         $known = $holdings->first();
         $header = "{$profile->game} · {$profile->league} · $item".($known ? " · {$known->quantity} reported {$known->reported_at} UTC" : ' · quantity unknown');
+        if ($profile->game === 'poe2') {
+            return $this->poe2Decision($header, $profile->league, $item, $known);
+        }
         $quotes = DB::table('companion_market_observations')->where($scope)->whereRaw('lower(item) = ?', [$item])->orderByDesc('observed_at');
         $mark = (clone $quotes)->first();
         if (! $mark) {
@@ -132,4 +135,42 @@ final class TownCompanion
         $choice = $cost < $out->price ? 'The recipe has the lower reference cost.' : 'Buying the result has the lower or equal reference cost.';
         return $header.$evidence."\nThree inputs cost $cost {$mark->denomination} in foregone sales. One $upgrade is quoted at {$out->price} {$out->denomination} in the same observation. $choice\nThe three-identical-essence vendor recipe has a fixed output. Check the vendor preview and live offers before acting. https://www.poewiki.net/wiki/Essence";
     }
+    private function poe2Decision(string $header, string $league, string $item, ?object $known): string
+    {
+        $labels = app(MarketNames::class)->all();
+        $ids = array_keys(array_filter($labels, fn ($name) => strtolower($name) === $item));
+        if (count($ids) !== 1) {
+            return $header."\nNo unambiguous PoE 2 market ID for this exact item.";
+        }
+        $quotes = DB::table('quotes')->where(['league' => $league, 'source' => 'ggg-hourly', 'item' => $ids[0]]);
+        $denomination = config('market.reference');
+        if ($denomination) {
+            $quotes->where('denomination', $denomination);
+        }
+        $quote = $quotes->orderByDesc('observed_at')->first();
+        if (! $quote) {
+            return $header."\nNo observed GGG quote for this item and league.";
+        }
+        $ref = $labels[$quote->denomination] ?? $quote->denomination;
+        $header .= "\n{$quote->price} $ref · {$quote->league} · {$quote->source} · {$quote->observed_at} UTC";
+        if (! $known || $known->quantity < 1 || CarbonImmutable::parse($known->reported_at, 'UTC')->lt(now()->subDay())
+            || ($quote->volume ?? 0) < max(10, $known->quantity)) {
+            return $header."\nConfirm a recent holding and sufficient traded quantity before evaluating a route.";
+        }
+        $plan = app(DropPlanner::class)->compare($quote, $known->quantity, false);
+        if (! $plan['fresh']) {
+            return $header."\nThe quote is too old for a spending decision.";
+        }
+        if ($plan['routes']) {
+            $route = $plan['routes'][0];
+            $via = $labels[$route['via']] ?? $route['via'];
+            $header .= "\nThe completed-hour exchange via $via returned {$route['out']} $ref versus {$plan['direct']} direct for this lot. Verify both legs and available size manually.";
+        }
+        if ($plan['reforge']) {
+            $r = $plan['reforge'];
+            $header .= "\nWith the bench unlocked, {$r['batches']} complete three-for-one batches are possible. Input value per batch {$r['break_even']} $ref; combined reference margin {$r['gain']} $ref before costs.";
+        }
+        return $header.(!$plan['routes'] && !$plan['reforge'] ? "\nNo supported alternative beat the direct reference on the known inputs." : '');
+    }
+
 }

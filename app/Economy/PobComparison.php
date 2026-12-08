@@ -3,6 +3,7 @@
 namespace App\Economy;
 
 use DOMDocument;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -29,10 +30,17 @@ final class PobComparison
             ];
             return $this->calculate($game, file_get_contents(resource_path("pob/examples/$game.xml")), $changes[strtolower($m[2])], 'Synthetic practice');
         }
-        if (! preg_match('/^(?:\/pob\b|compare (?:my |this )?(?:ring|helmet|boots|belt|amulet|gloves|body armour)|try (?:passive|gem|support)\b|(?:where|how|what|which|spend).*\bpoints?\b.*\b(?:defen[cs]e|life|damage|shield)\b)/i', $text)) {
+        $question = strtolower(trim(str_replace('’', "'", $text), " .!?"));
+        $why = in_array($question, ['why','why that one','why that route','why those points'], true);
+        $newGoal = preg_match('/^(?:what if i (?:care more about|prefer)|i(?: would|.d)? (?:rather focus on|prefer)|focus on) (damage|defen[cs]e|life|energy shield)(?: while levelling)?$/iD', $question, $goalMatch);
+        $nextPoints = preg_match('/^(?:where|how|what|which|spend)\b.*?\b(?:(\d) )?(?:passive )?points?\b/i', $question, $budgetMatch);
+        if (! $why && !$newGoal && !$nextPoints && ! preg_match('/^(?:\/pob\b|compare (?:my |this )?(?:ring|helmet|boots|belt|amulet|gloves|body armour)|try (?:passive|gem|support)\b|(?:where|how|what|which|spend).*\bpoints?\b.*\b(?:defen[cs]e|life|damage|shield)\b)/i', $text)) {
             return null;
         }
         $scope = $this->scope();
+        if (! $scope && ($why || $newGoal || $nextPoints)) {
+            return null;
+        }
         if (! $scope) {
             return 'Select a named profile with /pob use poe1 | League | Character (or poe2), then send a private PoB export.';
         }
@@ -42,8 +50,25 @@ final class PobComparison
             return $this->save($scope, $xml ?: '');
         }
         $record = DB::table('companion_pob_builds')->where($scope)->first();
+        if (! $record && ($why || $newGoal || $nextPoints)) {
+            return null;
+        }
         if (! $record) {
             return 'Send your private PoB XML as a document captioned /pob for '.$scope['character_key'].'.';
+        }
+        $memory = 'pob-dialogue:'.hash('sha256', json_encode($scope).$record->export);
+        $last = Cache::get($memory, []);
+        if ($why) {
+            return $last['reason'] ?? null;
+        }
+        $facts = $scope + ['build' => 'private PoB', 'fact' => 'preferred_metric'];
+        if ($newGoal) {
+            $preferred = strtolower($goalMatch[1]);
+            $preferred = match ($preferred) { 'defense' => 'defence', 'energy shield' => 'shield', default => $preferred };
+            DB::table('companion_play_facts')->updateOrInsert($facts, ['value' => $preferred, 'reported_at' => now('UTC')]);
+            if (! isset($last['points'])) {
+                return "Saved $preferred as the passive comparison goal for {$scope['character_key']}. How many points would you like to compare?";
+            }
         }
         $change = null;
         if (preg_match('/^(?:\/pob gear|compare(?: my| this)?) (Ring [12]|Helmet|Boots|Gloves|Body Armour|Amulet|Belt)\s*\n(.{2,8000})$/isD', $text, $m)) {
@@ -60,10 +85,22 @@ final class PobComparison
             $goal = strtolower($m[2]);
             $change = ['kind' => 'suggest', 'points' => (int) $m[1], 'goal' => $goal === 'defense' ? 'defence' : $goal];
         }
+        if (! $change && ($nextPoints || $newGoal)) {
+            $metric = DB::table('companion_play_facts')->where($facts)->value('value') ?? 'damage';
+            $points = (int) (($budgetMatch[1] ?? null) ?: ($last['points'] ?? 1));
+            $change = ['kind' => 'suggest', 'goal' => $metric, 'points' => $points];
+        }
         if (! $change) {
             return "Saved build for {$scope['character_key']} · {$scope['game']} · {$scope['league']} · {$record->imported_at} UTC.\nCompare Ring 1 followed by the exact item on a new line, try passive NODE with 3 points, try gem Fireball at level 19 in group 1 socket 1, or ask where to spend 3 points for damage.";
         }
-        return $this->calculate($scope['game'], Crypt::decryptString($record->export), $change, $scope['character_key'].' · '.$scope['league'].' · snapshot '.$record->imported_at.' UTC');
+        $answer = $this->calculate($scope['game'], Crypt::decryptString($record->export), $change, $scope['character_key'].' · '.$scope['league'].' · snapshot '.$record->imported_at.' UTC');
+        if (str_contains($answer, 'Selected skill DPS')) {
+            $reason = $change['kind'] === 'suggest'
+                ? "I compared reachable routes within {$change['points']} points and selected the strongest tested change for {$change['goal']}."
+                : 'Only the named change was applied to a temporary copy. Your other equipment, passive allocation and combat configuration came from the saved export.';
+            Cache::put($memory, ['reason' => $reason."\n".$answer, 'points' => $change['points'] ?? null], now()->addDay());
+        }
+        return $answer;
     }
 
     private function scope(): ?array
@@ -159,7 +196,25 @@ final class PobComparison
                 $lines[] = $title.' '.round($result['before'][$key], 1).' → '.round($result['after'][$key], 1);
             }
         }
-        $lines[] = 'Experimental headless result at the saved combat settings. Desktop parity and equip requirements need verification.';
+        $doc = new DOMDocument;
+        if (@$doc->loadXML($xml, LIBXML_NONET)) {
+            $reference = [];
+            foreach ((new \DOMXPath($doc))->query('/*/Build/PlayerStat') as $stat) {
+                $key = $stat->getAttribute('stat');
+                if (in_array($key, ['TotalDPS','Life','EnergyShield'], true) && is_numeric($stat->getAttribute('value'))) {
+                    $reference[$key] = (float) $stat->getAttribute('value');
+                }
+            }
+            if ($reference && $label !== 'Synthetic practice') {
+                foreach ($reference as $key => $value) {
+                    if (! isset($result['before'][$key]) || abs($value - $result['before'][$key]) > max(0.1, abs($value) * 0.001)) {
+                        return "$label · the saved $key differs from the engine baseline. Re-export from the matching desktop build with the intended skill and combat settings before using numerical advice.";
+                    }
+                }
+                $lines[] = 'Available baseline stats agree with the saved export.';
+            }
+        }
+        $lines[] = 'Experimental headless result at the saved combat settings. Desktop swap parity and equip requirements need verification.';
         if ($game === 'poe2') {
             $lines[] = 'PoE 2 uses the 0.5 tree with known startup warnings. Current-patch advice is unverified.';
         }

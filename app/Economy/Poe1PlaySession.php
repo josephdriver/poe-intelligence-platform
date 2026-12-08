@@ -78,6 +78,19 @@ final class Poe1PlaySession
         if (($answer = app(PlayFilter::class)->reply($text, $edition, $guides)) !== null) {
             return $answer;
         }
+        if ($session->character_key && $session->build && preg_match('/^(?:done for tonight|where was i|i have (?:ten|10) minutes[,. ]+(?:what matters next|what should i do next))$/iD', $text)) {
+            $key = $scope + ['character_key' => $session->character_key, 'build' => $session->build];
+            $last = DB::table('companion_play_facts')->where($key + ['fact' => 'session_end'])->value('reported_at');
+            if (strtolower($text) === 'done for tonight') {
+                DB::table('companion_play_facts')->updateOrInsert($key + ['fact' => 'session_end'], ['value' => 'saved', 'reported_at' => now('UTC')]);
+            }
+            $choice = DB::table('companion_play_facts')->where($key + ['fact' => 'gear_choice'])->value('value');
+            $summary = $this->command("what's next");
+            $filters = app(PlayFilter::class)->reply('preview my filter', $edition, $guides);
+            $change = explode("\nSay “", $filters)[0];
+            return ($last ? "Last session ended $last UTC.\n" : '').$summary
+                .($choice ? "\nUnresolved gear decision · $choice" : '')."\nFilter review · $change";
+        }
         if (($answer = app(BuildGuideLookup::class)->reply($text, $session, $edition)) !== null) {
             return $answer;
         }
@@ -139,6 +152,11 @@ final class Poe1PlaySession
             $rolls = $mods[0] ? 'Copied rolls · '.implode(', ', array_map('trim', $mods[0])) : 'I could not confirm the relevant rolls from this text.';
 
             return "{$guide['base']} · {$rolls}\n{$guide['target']}\nTell me “keeping for later” or “equipped it” after you decide.";
+        }
+        if (preg_match('/^(?:i )?(?:kept my equipped item|passed on that swap|equipped the candidate|settled the gear choice)$/iD', $text)) {
+            $removed = DB::table('companion_play_facts')->where($scope + ['character_key' => $session->character_key,
+                'build' => $session->build, 'fact' => 'gear_choice'])->delete();
+            return $removed ? 'Marked the gear decision resolved. Use a new PoB export to update your calculated baseline.' : 'There is no open two-item comparison for this character.';
         }
         if (preg_match('/^(keeping for later|kept it for later|equipped it|i equipped it)$/i', $text)) {
             if (! $profile->target_status) {

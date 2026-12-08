@@ -18,6 +18,16 @@ final class RecommendationPreferences
         $focusedGame = DB::table('companion_play_sessions')->where('owner','telegram')->value('game') ?? 'poe2';
         $text = strtolower(trim($text, " \t\r\n.!?"));
         $text = str_replace('’', "'", $text);
+        if (preg_match('/^skip (?:this|candidate)(?: #?(\d{1,10}))?$/D', $text, $m)) {
+            if (! isset($m[1])) {
+                return 'Reply “skip this” to the candidate card, or say “skip candidate NUMBER”.';
+            }
+            $key = 'candidate #'.(int) $m[1];
+            if (($this->rules($focusedGame)[$key] ?? '') !== 'skip') {
+                DB::table('recommendation_preferences')->insert(['game' => $focusedGame, 'strategy' => $key, 'mode' => 'skip', 'created_at' => now()]);
+            }
+            return "Skipped $key for this game. Other candidates are still eligible. Say “undo that” to restore it.";
+        }
         if (preg_match('/^undo (?:that|my last preference)(?: (?:for|in) (poe[12]))?$/D', $text, $m)) {
             $game = $m[1] ?? $focusedGame;
 
@@ -65,8 +75,24 @@ final class RecommendationPreferences
         $rules = $this->rules($game);
         $mode = fn (array $candidate) => $rules[$candidate['strategy'] ?? ''] ?? '';
         if ($proactive) {
-            // No material-change evidence contract in this slice: no automatic exceptions.
-            $candidates = array_values(array_filter($candidates, fn ($candidate) => ! in_array($mode($candidate), ['less', 'mute'], true)));
+            $eligible = [];
+            foreach ($candidates as $candidate) {
+                if ($mode($candidate) === 'mute' || ($rules['candidate #'.($candidate['id'] ?? '')] ?? '') === 'skip') {
+                    continue;
+                }
+                if ($mode($candidate) === 'less') {
+                    $saved = $this->active($game)->where('strategy', $candidate['strategy'])->value('created_at');
+                    $holding = isset($candidate['title'], $candidate['league']) && $saved && ($candidate['units_traded'] ?? 0) >= 10
+                        && DB::table('companion_holdings')->where(['game' => $game, 'league' => $candidate['league'], 'item' => mb_strtolower($candidate['title'])])
+                            ->where('reported_at', '>', $saved)->where('reported_at', '>=', now()->subDay())->where('quantity', '>=', 1)->exists();
+                    if (! $holding) {
+                        continue;
+                    }
+                    $candidate['reason'] = ($candidate['reason'] ?? '').' You asked for fewer of these; you have since reported owning at least one unit.';
+                }
+                $eligible[] = $candidate;
+            }
+            $candidates = $eligible;
         }
         $score = fn (array $candidate) => match ($mode($candidate)) {
             'more' => 1,

@@ -59,7 +59,14 @@ Route::post('/telegram/callback', function (Request $request) {
             if (! DB::table('callback_receipts')->insertOrIgnore(['receipt' => 'message:'.$update, 'received_at' => now()])) {
                 return response()->noContent();
             }
-            $text = app(TelegramDesk::class)->command($msg['text']);
+            $input = $msg['text'];
+            $reply = $msg['reply_to_message'] ?? [];
+            $botId = explode(':', (string) config('market.telegram_token'))[0];
+            if (strtolower(trim($input, " .!?")) === 'skip this' && $botId !== '' && (string) ($reply['from']['id'] ?? '') === $botId
+                && preg_match('~(?:^|\s)/check (\d+)\b~', $reply['text'] ?? '', $card)) {
+                $input = 'skip candidate '.$card[1];
+            }
+            $text = app(TelegramDesk::class)->command($input);
 
             return response()->json(['method' => 'sendMessage', 'chat_id' => $owner, 'text' => mb_substr($text, 0, 4096), 'link_preview_options' => ['is_disabled' => true]]);
         });

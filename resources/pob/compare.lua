@@ -38,6 +38,12 @@ if change.kind == "gear" then
     local item = assert(build.itemsTab.displayItem, "unknown item")
     local slot = assert(build.itemsTab.slots[change.slot])
     assert(build.itemsTab:IsItemValidForSlot(item, change.slot), "incompatible item")
+    assert((item.requirements.level or 0) <= startingLevel, "level requirement")
+    for _, lines in ipairs({item.explicitModLines or {}, item.implicitModLines or {}}) do
+        for _, mod in ipairs(lines) do
+            assert(not mod.extra or mod.extra == "", "unsupported modifier text")
+        end
+    end
     build.itemsTab:AddDisplayItem(true)
     slot:SetSelItemId(assert(item.id))
     assert(slot.selItemId == item.id, "equip failed")
@@ -53,8 +59,8 @@ elseif change.kind == "gem" or change.kind == "support" then
         description = gem.nameSpec..(gem.enabled and " enabled" or " disabled")
     else
         assert(gem.enabled, "inactive gem")
-    assert(type(change.level) == "number" and change.level % 1 == 0 and change.level >= 1 and change.level <= 20, "invalid level")
-    gem.level = change.level
+        assert(type(change.level) == "number" and change.level % 1 == 0 and change.level >= 1 and change.level <= 20, "invalid level")
+        gem.level = change.level
         description = gem.nameSpec.." level "..gem.level
     end
     build.skillsTab:ProcessSocketGroup(group)

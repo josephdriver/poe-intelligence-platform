@@ -34,4 +34,19 @@ final class TownCompanionTest extends TestCase
         $this->assertDatabaseCount('companion_filter_versions', 1);
         $this->assertSame(0, DB::table('quotes')->count());
     }
+
+    public function test_poe2_filter_uses_repeated_liquid_divine_exchange_observations(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-08 08:00 UTC'));
+        config(['market.aliases' => ['mirror' => 'Mirror of Kalandra', 'ref' => 'Divine Orb']]);
+        $desk = app(TelegramDesk::class);
+        $desk->command('/pob use poe2 | Forbidden Rites | Pilot');
+        foreach ([13, 2, 0] as $hours) {
+            DB::table('quotes')->insert(['league' => 'Forbidden Rites', 'source' => 'ggg-hourly', 'category' => 'Exchange commodity',
+                'denomination' => 'ref', 'item' => 'mirror', 'volume' => 20, 'price' => 100, 'observed_at' => now()->subHours($hours)]);
+        }
+        $this->assertStringContainsString('Mirror of Kalandra', $desk->command('preview my filter'));
+        $this->travel(3)->hours();
+        $this->assertStringNotContainsString('Mirror of Kalandra', $desk->command('preview my filter'));
+    }
 }

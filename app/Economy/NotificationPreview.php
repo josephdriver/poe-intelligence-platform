@@ -28,7 +28,7 @@ final class NotificationPreview
                 $review = ResearchReview::latest($s['id']);
                 $result[]=['id'=>$s['id'],'suppression_key'=>implode('|',[$market->league,$market->source,$market->denomination,$s['item'],$s['strategy']]),
                     'strategy'=>$s['strategy'], 'title'=>$labels[$s['item']]??$s['item'],'reason'=>$s['strategy'].' in the delayed GGG exchange digest.',
-                    'capital'=>$s['price'],'unit'=>$labels[$market->denomination]??$market->denomination,'league'=>$market->league,'profit'=>null,
+                    'capital'=>$s['price'],'units_traded'=>$s['volume'],'unit'=>$labels[$market->denomination]??$market->denomination,'league'=>$market->league,'profit'=>null,
                     'risk'=>$review ? 'Research check: '.$review->verification.' Guide role: '.$review->role.'. '.($review->url ?? '') : 'Manual bid, ask and size verification required.','expires'=>$s['expiry'],
                     'verification'=>TelegramDesk::links($s['id'],(object)['source'=>$market->source,'observed_at'=>$s['at']]), 'url'=>url('/opportunities/'.$s['id'])];
             }
