@@ -3,9 +3,10 @@
 use App\Economy\DiscountWithTurnover;
 
 return [
+    'telegram_vendor_photos_enabled' => env('TELEGRAM_VENDOR_PHOTOS_ENABLED', false),
     'telegram_bug_reports_enabled' => env('TELEGRAM_BUG_REPORTS_ENABLED', false),
-    'guide_feeds'=>array_values(array_filter(array_map('trim',explode(',',env('GUIDE_FEEDS',''))))),
-    'guide_builds'=>array_values(array_filter(array_map('trim',explode(',',env('GUIDE_BUILD_NAMES',''))))),
+    'guide_feeds' => array_values(array_filter(array_map('trim', explode(',', env('GUIDE_FEEDS', ''))))),
+    'guide_builds' => array_values(array_filter(array_map('trim', explode(',', env('GUIDE_BUILD_NAMES', ''))))),
     'owner_hash' => env('OWNER_PASSWORD_HASH'),
     'remote_sources' => array_values(array_filter(array_map('trim', explode(',', env('AI_PERMITTED_SOURCES', ''))))),
     'review_token_hash' => env('RESEARCH_REVIEW_TOKEN_SHA256'),

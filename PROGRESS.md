@@ -192,3 +192,9 @@ Added a standalone, show-only preview and an optional filter-prefix generator. T
 ## Dynamic Loot Watch proposals · 8 December 2026 (Brisbane)
 
 The offline plan generator merges current-league build targets from multiple characters with timestamped, same-scope currency evidence. It previews gold, pink, green and orange cues; filters low-activity, stale and non-precise market input; compares a prior reviewed snapshot and explains refresh reasons. It does not read live inputs, install or publish a filter, or send Telegram notices. The generated prefix has no Hide or catch-all and synthetic market plans cannot be exported directly. 76 local PHP tests / 504 assertions and TypeScript/Vite passed. [Usage and next checks](docs/deployment/poe2-loot-watch.md#dynamic-reviewed-prefixes).
+
+## Private Telegram tooltip photo check · 8 December 2026 (Brisbane)
+
+Added a default-off, owner-only check for one cropped English tooltip photo, with no paid AI dependency. It flags only an explicitly visible low-level movement-speed boot and asks for manual verification; unclear or unmatched photos do not establish value or that anyone should vendor the item. Images and OCR are held in memory, while the existing receipt deduplicates Telegram deliveries. No albums, stash scan, game actions, or live integration in this slice. [Isolated Coolify smoke test](docs/deployment/coolify.md#private-test-one-item-photo).
+
+Verification: 80 PHP tests / 544 assertions on disposable SQLite, TypeScript and Vite passed. The app also ran local Tesseract against a synthetic tooltip with mocked Telegram transport, reading level 12 and 20% movement speed. No live Telegram or Coolify calls.
