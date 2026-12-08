@@ -41,14 +41,20 @@ final class GuideProgression
         return $stages;
     }
 
-    public function advice(array $stages, ?int $act, bool $maps, string $topic): string
+    public function advice(array $stages, ?int $act, bool $maps, string $topic, ?int $level = null): string
     {
         if ($act === null && ! $maps) {
             return $stages ? implode("\n", array_column($stages, 'title')) : 'No act-specific section was verified.';
         }
+        $pob = '';
+        foreach ($stages as $stage) {
+            if (($stage['type'] ?? null) === 'pob') {
+                $pob = app(PublishedBuildSets::class)->advice($stage['sets'], $act, $level, $maps, $topic);
+            }
+        }
         $sections = array_filter($stages, fn ($s) => $maps ? $s['maps'] : $act >= $s['first'] && $act <= $s['last']);
         if (! $sections) {
-            return 'No matching stage was verified in the written guide.';
+            return $pob ?: 'No matching stage was verified in the written guide. I can look for another campaign guide.';
         }
         $out = [];
         foreach ($sections as $section) {
@@ -67,7 +73,7 @@ final class GuideProgression
                 }
             }
         }
-        return mb_strimwidth(implode("\n", array_unique($out)), 0, 2600, '…');
+        return mb_strimwidth(implode("\n", array_unique($out)), 0, 1900, '…').($pob ? "\n".$pob : '');
     }
 
     public function filterTargets(array $stages, object $character): array

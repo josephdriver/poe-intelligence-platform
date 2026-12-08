@@ -47,7 +47,7 @@ final class GuideMilestones
             if ((int) ($facts['gem:'.mb_strtolower($skill)] ?? 0) < (int) $gem[2]) {
                 return "You reported the $place quest complete. The guide calls for $skill gem level {$gem[2]} before switching. What level is your $skill gem?";
             }
-            return "You reported both prerequisites. You can try $skill when the links are ready. Tell me “I switched to $skill” after you make the change.";
+            return "You reported both prerequisites. You can try $skill when the links are ready. Tell me “I switched to {$skill}” after you make the change.";
         }
         return null;
     }

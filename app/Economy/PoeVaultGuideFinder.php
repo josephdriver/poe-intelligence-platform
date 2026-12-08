@@ -81,7 +81,7 @@ final class PoeVaultGuideFinder
                 $fit .= ' PoE Vault lists it under '.implode(', ', array_slice($candidate['tags'], 0, 5)).'.';
             }
 
-            Cache::put($this->stageKey($candidate['source'], $edition), app(GuideProgression::class)->stages($doc), now()->addHours(12));
+            Cache::put($this->stageKey($candidate['source'], $edition), $this->readStages($doc, $edition, $candidate['source'], $deadline), now()->addHours(12));
             return ['name' => mb_strimwidth($name, 0, 80), 'source' => $candidate['source'], 'pitch' => $fit];
         }
 
@@ -90,7 +90,7 @@ final class PoeVaultGuideFinder
 
     private function stageKey(string $url, array $edition): string
     {
-        return 'guide-stages-v2:'.hash('sha256', $edition['league'].'|'.$edition['patch'].'|'.$url);
+        return 'guide-stages-v3:'.hash('sha256', $edition['league'].'|'.$edition['patch'].'|'.$url);
     }
 
     public function stages(string $url, array $edition): array
@@ -103,8 +103,40 @@ final class PoeVaultGuideFinder
             if (! $doc || ! str_contains($doc->evaluate('string(//h1[1])'), '(PoE '.$edition['label'].' '.$edition['patch'].')')) {
                 return [];
             }
-            return app(GuideProgression::class)->stages($doc);
+            return $this->readStages($doc, $edition, $url, microtime(true) + 4);
         });
+    }
+
+    private function readStages(DOMXPath $doc, array $edition, string $url, float $deadline): array
+    {
+        $stages = app(GuideProgression::class)->stages($doc);
+        $source = $doc;
+        $link = $doc->query('//article//a[starts-with(@href,"https://pobb.in/")]')->item(0);
+        if (! $link && ! $stages) {
+            foreach ($doc->query('//article//a[@href]') as $a) {
+                $href = $a->getAttribute('href');
+                if (! preg_match('~^https://www\.poe-vault\.com/guides/[a-z0-9-]+$~D', $href)
+                    || ! str_starts_with($href, preg_replace('/(?:-build)?-guide$/', '', $url).'-')
+                    || ! preg_match('/progression|passive tree|skill gems/i', $a->textContent)) {
+                    continue;
+                }
+                $chapter = $this->fetch($href, $deadline);
+                if ($chapter && str_contains($chapter->evaluate('string(//h1[1])'), $edition['label'])) {
+                    $source = $chapter;
+                    $link = $source->query('//article//a[starts-with(@href,"https://pobb.in/")]')->item(0);
+                }
+                break;
+            }
+        }
+        if ($link) {
+            $url = rtrim($link->getAttribute('href'), '/');
+            $sets = app(PublishedBuildSets::class)->read($url, $edition['patch'], $deadline);
+            if ($sets) {
+                $stages[] = ['type' => 'pob', 'title' => 'Author’s linked PoB checkpoints', 'sets' => $sets,
+                    'source' => $url, 'first' => 0, 'last' => 0, 'maps' => false, 'lines' => []];
+            }
+        }
+        return $stages;
     }
 
     private function match(string $request, string $title, array $tags): ?array

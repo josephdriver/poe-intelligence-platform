@@ -108,6 +108,20 @@ final class Poe1PlaySessionTest extends TestCase
         Http::assertSentCount(3);
     }
 
+    public function test_confirmed_gem_and_quest_allow_the_skill_transition(): void
+    {
+        $guide = new \App\Economy\GuideMilestones;
+        $p = (object) ['game' => 'poe1', 'league' => 'Covens', 'character_key' => 'test', 'build' => 'Test',
+            'act' => 4, 'early_maps' => false, 'active_skill' => 'levelling skill'];
+        $stages = [['first' => 3, 'last' => 10, 'lines' => ['Once you reach the Library in Act 3, meet Siosa. Complete his quest.',
+            'You can switch once Explosive Arrow reaches level 2']]];
+        $this->assertStringContainsString('Library quest?', $guide->transition($p, $stages));
+        $guide->report($p, 'I finished the Library quest');
+        $this->assertStringContainsString('gem level 2', $guide->transition($p, $stages));
+        $guide->report($p, 'My Explosive Arrow gem is level 2');
+        $this->assertStringContainsString('both prerequisites', $guide->transition($p, $stages));
+    }
+
     public function test_review_accept_and_restore_a_shared_build_target(): void
     {
         $this->say('Use RF Chieftain for Alpha in PoE 1');

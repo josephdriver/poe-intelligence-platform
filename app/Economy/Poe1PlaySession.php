@@ -205,7 +205,7 @@ final class Poe1PlaySession
             if ($topic === 'overview' && ($gate = app(GuideMilestones::class)->transition($profile, $stages))) {
                 return $summary."\n".$gate."\n".$guide['source'];
             }
-            return $summary."\n".app(GuideProgression::class)->advice($stages, $profile->act, (bool) $profile->early_maps, $topic)."\n".$guide['source'];
+            return $summary."\n".app(GuideProgression::class)->advice($stages, $profile->act, (bool) $profile->early_maps, $topic, $level)."\n".$guide['source'];
         }
         $stage = $profile->act === null ? 'Which act are you in? That changes the next skill and gear step.'
             : ($profile->act <= 2 ? $guide['start'] : ($profile->act < 6 ? $guide['switch'] : $guide['late']));
