@@ -25,7 +25,8 @@ final class Poe1PlaySession
     public function overview(string $build, array $guide): string
     {
         if (!empty($guide['discovered'])) {
-            return $build."\n".$guide['pitch']."\nOpen the publisher’s guide for its levelling, gems and gear progression.\n".$guide['source'];
+            $stages = app(PoeVaultGuideFinder::class)->stages($guide['source'], config('build_companion.poe1'));
+            return $build."\n".$guide['pitch']."\n".app(GuideProgression::class)->advice($stages, null, false, 'overview')."\n".$guide['source'];
         }
         return implode("\n\n", [$build, 'Start · '.$guide['start'], 'Skill switch · '.$guide['switch'],
             'Late campaign · '.$guide['late'], 'Early maps · '.$guide['maps'], $guide['source']]);
@@ -74,6 +75,9 @@ final class Poe1PlaySession
         }
         $guides = PoeVaultGuideFinder::catalogue($edition);
         $scope = ['game' => 'poe1', 'league' => $session->league];
+        if (($answer = app(PlayFilter::class)->reply($text, $edition, $guides)) !== null) {
+            return $answer;
+        }
         if (($answer = app(BuildGuideLookup::class)->reply($text, $session, $edition)) !== null) {
             return $answer;
         }
@@ -146,6 +150,12 @@ final class Poe1PlaySession
 
             return $equipped ? "Recorded {$guide['base']} as equipped. ".$guide['next'] : "Saved {$guide['base']} for later. Your equipped gear is unchanged.";
         }
+        $topic = 'overview';
+        if (!empty($guide['discovered']) && preg_match('/^(?:what|which|where|how|tell|show)\b.*?\b(gems?|socket|gear|tree|passives?|points)\b/i', $text, $question)) {
+            $topic = match (strtolower($question[1])) {
+                'gear' => 'gear', 'gem', 'gems', 'socket' => 'gems', default => 'tree',
+            };
+        }
         $updates = [];
         if (preg_match('/^(?:i(?:’m|\x27m| am) (?:in |at )?)?(?:early maps|starting maps|finished the campaign)$/iu', $text)) {
             $updates['early_maps'] = true;
@@ -171,7 +181,7 @@ final class Poe1PlaySession
         if ($updates) {
             $profiles->update($updates);
             $profile = (clone $profiles)->first();
-        } elseif (! preg_match('/^(?:what(?:’s|\x27s| is) next|what should i upgrade|next step|my progress)$/iu', $text)) {
+        } elseif ($topic === 'overview' && ! preg_match('/^(?:what(?:’s|\x27s| is) next|what should i upgrade|next step|my progress|where was i|done for tonight)$/iu', $text)) {
             return null;
         }
         $level = $profile->level;
@@ -185,7 +195,8 @@ final class Poe1PlaySession
         $summary = "{$profile->character_name} · {$profile->build} · {$position}".' · Level '.($level === null ? '?' : "$level ($origin)")
             .($profile->active_skill ? " · using {$profile->active_skill}" : '');
         if (!empty($guide['discovered'])) {
-            return $summary."\n".$guide['pitch']."\nUse the publisher’s progression for your next gear or skill change.\n".$guide['source'];
+            $stages = app(PoeVaultGuideFinder::class)->stages($guide['source'], $edition);
+            return $summary."\n".app(GuideProgression::class)->advice($stages, $profile->act, (bool) $profile->early_maps, $topic)."\n".$guide['source'];
         }
         $stage = $profile->act === null ? 'Which act are you in? That changes the next skill and gear step.'
             : ($profile->act <= 2 ? $guide['start'] : ($profile->act < 6 ? $guide['switch'] : $guide['late']));

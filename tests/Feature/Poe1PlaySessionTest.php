@@ -91,7 +91,7 @@ final class Poe1PlaySessionTest extends TestCase
         Http::fake([
             $index => Http::response('<a rel="next" href="'.$index.'?page=2">Next</a>'),
             $index.'?page=2' => Http::response('<table><tr><th><a href="'.$url.'">'.$title.'</a><ul><li><a>Low Budget</a></li></ul></th></tr></table>'),
-            $url => Http::response('<h1>'.$title.'</h1>'),
+            $url => Http::response('<h1>'.$title.'</h1><h3>Act 4</h3><p>Use Frost Totem Support.</p><h3>Act 9</h3><p>Use Other Support.</p>'),
         ]);
         $this->assertStringContainsString('Shall I look further', $this->say('In PoE 1 I feel like playing cheap frost totems'));
         Http::assertNothingSent();
@@ -101,8 +101,24 @@ final class Poe1PlaySessionTest extends TestCase
         $this->assertStringContainsString('Fixture Frost Totem', $this->say('let’s try that one'));
         $this->assertStringContainsString('Saved Fixture Frost Totem', $this->say('My character is WinterPilot'));
         $this->assertStringContainsString('Act 4', $this->say('Act 4, level 38'));
+        $gems = $this->say('Which gems should I use?');
+        $this->assertStringContainsString('Frost Totem Support', $gems);
+        $this->assertStringNotContainsString('Other Support', $gems);
         $this->assertStringContainsString('haven’t checked an exact', $this->say('my filter'));
         Http::assertSentCount(3);
+    }
+
+    public function test_review_accept_and_restore_a_shared_build_target(): void
+    {
+        $this->say('Use RF Chieftain for Alpha in PoE 1');
+        $this->say('Use RF Chieftain for Beta in PoE 1');
+        $this->assertStringContainsString('Alpha, Beta', $this->say('what changed in my filter?'));
+        $this->assertStringContainsString('BaseType == "Ruby Ring"', $this->say('give me the updated filter'));
+        $this->say('give me the updated filter');
+        $this->assertDatabaseCount('companion_filter_versions', 1);
+        DB::table('companion_character_builds')->where('character_key', 'alpha')->update(['target_status' => 'equipped']);
+        $this->assertStringContainsString('watched for Beta', $this->say('accept my filter'));
+        $this->assertStringContainsString('Alpha, Beta', $this->say('roll back my filter'));
     }
 
     public function test_optional_capture_is_scoped_and_fresh_manual_updates_win(): void

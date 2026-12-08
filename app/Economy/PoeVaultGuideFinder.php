@@ -5,6 +5,7 @@ namespace App\Economy;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -80,10 +81,30 @@ final class PoeVaultGuideFinder
                 $fit .= ' PoE Vault lists it under '.implode(', ', array_slice($candidate['tags'], 0, 5)).'.';
             }
 
+            Cache::put($this->stageKey($candidate['source'], $edition), app(GuideProgression::class)->stages($doc), now()->addHours(12));
             return ['name' => mb_strimwidth($name, 0, 80), 'source' => $candidate['source'], 'pitch' => $fit];
         }
 
         return null;
+    }
+
+    private function stageKey(string $url, array $edition): string
+    {
+        return 'guide-stages:'.hash('sha256', $edition['league'].'|'.$edition['patch'].'|'.$url);
+    }
+
+    public function stages(string $url, array $edition): array
+    {
+        if (! preg_match('~^https://www\.poe-vault\.com/guides/[a-z0-9-]+$~D', $url)) {
+            return [];
+        }
+        return Cache::remember($this->stageKey($url, $edition), now()->addHours(12), function () use ($url, $edition) {
+            $doc = $this->fetch($url, microtime(true) + 3);
+            if (! $doc || ! str_contains($doc->evaluate('string(//h1[1])'), '(PoE '.$edition['label'].' '.$edition['patch'].')')) {
+                return [];
+            }
+            return app(GuideProgression::class)->stages($doc);
+        });
     }
 
     private function match(string $request, string $title, array $tags): ?array
