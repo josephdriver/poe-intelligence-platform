@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Economy\Poe1LeagueCapture;
+use App\Economy\PoeVaultGuideFinder;
 use App\Economy\Poe1PlaySession;
 use App\Economy\TelegramDesk;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,6 +56,8 @@ final class Poe1PlaySessionTest extends TestCase
         $this->assertStringContainsString('Shall I look further', $this->say('I want totems'));
         $this->say('any update');
         $this->assertDatabaseHas('companion_play_sessions', ['lookup_approved' => false]);
+        Http::preventStrayRequests();
+        Http::fake([PoeVaultGuideFinder::INDEX => Http::response('', 503)]);
         $this->say('look further');
         $this->artisan('companion:poe1-guide-review', ['--reply' => 'No checked current guide for that request.'])->assertSuccessful();
         $this->assertStringContainsString('No checked current guide', $this->say('any update'));
@@ -64,7 +67,7 @@ final class Poe1PlaySessionTest extends TestCase
     {
         $url = config('build_companion.poe1.guides.Poison SRS Necromancer.source');
         Http::preventStrayRequests();
-        Http::fake([$url => Http::sequence()
+        Http::fake([PoeVaultGuideFinder::INDEX => Http::response('<table><tr><th><a href="'.$url.'">Poison Summon Raging Spirits Necromancer (PoE Covens of Umbra 3.30)</a></th></tr></table>'), $url => Http::sequence()
             ->push('<h1>Poison Summon Raging Spirits Necromancer (PoE Covens of Umbra 3.29)</h1>')
             ->push('<h1>Poison Summon Raging Spirits Necromancer (PoE Covens of Umbra 3.30)</h1>')]);
         $this->assertStringNotContainsString('Poison SRS', $this->say('Starter builds for PoE 1'));
@@ -74,9 +77,32 @@ final class Poe1PlaySessionTest extends TestCase
         $this->assertStringContainsString('couldn’t verify', $this->say('yes please'));
         $this->assertStringContainsString($url, $this->say('look further'));
         $this->assertStringContainsString('short-lived spirits', $this->say('any update'));
-        Http::assertSentCount(2);
+        Http::assertSentCount(4);
         $this->assertStringContainsString('Early maps', $this->say('let’s try that one'));
         $this->assertStringContainsString('Saved Poison SRS Necromancer', $this->say('My character is SpiritPilot'));
+    }
+
+    public function test_request_discovers_a_new_guide_from_page_two_and_can_resume_the_character(): void
+    {
+        $index = PoeVaultGuideFinder::INDEX;
+        $url = 'https://www.poe-vault.com/guides/fixture-frost-totem';
+        $title = 'Fixture Frost Totem Guide (PoE Covens of Umbra 3.30)';
+        Http::preventStrayRequests();
+        Http::fake([
+            $index => Http::response('<a rel="next" href="'.$index.'?page=2">Next</a>'),
+            $index.'?page=2' => Http::response('<table><tr><th><a href="'.$url.'">'.$title.'</a><ul><li><a>Low Budget</a></li></ul></th></tr></table>'),
+            $url => Http::response('<h1>'.$title.'</h1>'),
+        ]);
+        $this->assertStringContainsString('Shall I look further', $this->say('In PoE 1 I feel like playing cheap frost totems'));
+        Http::assertNothingSent();
+        $result = $this->say('yes please');
+        $this->assertStringContainsString($url, $result);
+        $this->assertStringContainsString('Low Budget', $result);
+        $this->assertStringContainsString('Fixture Frost Totem', $this->say('let’s try that one'));
+        $this->assertStringContainsString('Saved Fixture Frost Totem', $this->say('My character is WinterPilot'));
+        $this->assertStringContainsString('Act 4', $this->say('Act 4, level 38'));
+        $this->assertStringContainsString('haven’t checked an exact', $this->say('my filter'));
+        Http::assertSentCount(3);
     }
 
     public function test_optional_capture_is_scoped_and_fresh_manual_updates_win(): void

@@ -37,7 +37,7 @@ final class BuildCompanion
         }
         $scope = ['game' => $game, 'league' => $edition['league']];
         $header = $label.' · '.($edition['label'] ?? $edition['league']).' · '.$edition['patch'];
-        $guides = $edition['guides'];
+        $guides = $game === 'poe1' ? PoeVaultGuideFinder::catalogue($edition) : $edition['guides'];
 
         if ($choice) {
             foreach ($guides as $name => $guide) {

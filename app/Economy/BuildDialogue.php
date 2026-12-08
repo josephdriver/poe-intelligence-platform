@@ -67,13 +67,13 @@ final class BuildDialogue
         }
         $topic = app(BuildIntentMatcher::class)->topic($text, $topics);
         $named = [];
-        foreach (['RF Chieftain' => '/\b(?:rf|chieftain|righteous fire)\b/i', 'Cyclone Slayer' => '/\b(?:cyclone|slayer)\b/i', MinionGuideLookup::BUILD => '/\b(?:srs|raging spirits?)\b/i'] as $build => $pattern) {
+        foreach (['RF Chieftain' => '/\b(?:rf|chieftain|righteous fire)\b/i', 'Cyclone Slayer' => '/\b(?:cyclone|slayer)\b/i', 'Poison SRS Necromancer' => '/\b(?:srs|raging spirits?)\b/i'] as $build => $pattern) {
             if (preg_match($pattern, $text)) {
                 $named[] = $build;
             }
         }
         $compare = count($named) === 2 || preg_match('/\b(?:both|compare|each|between|which one|which build|the two|they)\b/i', $text);
-        $subject = $compare ? null : ($named[0] ?? $session->build ?? $session->suggested_build);
+        $subject = $compare ? null : ($named[0] ?? $session->suggested_build ?? $session->build);
         $relevant = isset($guides[$subject ?? '']) ? [$subject => $guides[$subject]] : array_slice($guides, 0, 2, true);
         if (in_array($topic, ['relaxed', 'spinning'], true) && ! $session->build && ! $session->lookup_request) {
             if (preg_match("/\\b(?:not|don't|hate|avoid|dislike|without|never)\\b/i", $words)) {
@@ -101,7 +101,7 @@ final class BuildDialogue
         if ($field) {
             $lines = [];
             foreach ($relevant as $build => $guide) {
-                $lines[] = "$build · ".$guide[$field]."\n".$guide['source'];
+                $lines[] = "$build · ".($guide[$field] ?? $guide['pitch']."\nSee the publisher’s guide for the detailed setup.")."\n".$guide['source'];
             }
 
             return implode("\n\n", $lines);

@@ -14,6 +14,9 @@ final class TelegramDesk
         if (preg_match('/^\/vendor(?:\s+([\s\S]*))?$/D', trim($text), $match)) {
             return app(VendorCheck::class)->review($match[1] ?? '');
         }
+        if (($preference = app(RecommendationPreferences::class)->command($text)) !== null) {
+            return $preference;
+        }
         if (($play = app(Poe1PlaySession::class)->command($text)) !== null) {
             return $play;
         }
@@ -22,10 +25,6 @@ final class TelegramDesk
         }
         if (preg_match('/^anything (?:in my (?:bag|inventory) )?i shouldn[’\x27]t vendor[?.!]?$/iuD', trim($text))) {
             return VendorCheck::PROMPT;
-        }
-
-        if (($preference = app(RecommendationPreferences::class)->command($text)) !== null) {
-            return $preference;
         }
 
         if (($build = app(BuildCompanion::class)->command($text)) !== null) {

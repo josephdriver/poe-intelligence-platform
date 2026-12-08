@@ -24,6 +24,9 @@ final class Poe1PlaySession
 
     public function overview(string $build, array $guide): string
     {
+        if (!empty($guide['discovered'])) {
+            return $build."\n".$guide['pitch']."\nOpen the publisher’s guide for its levelling, gems and gear progression.\n".$guide['source'];
+        }
         return implode("\n\n", [$build, 'Start · '.$guide['start'], 'Skill switch · '.$guide['switch'],
             'Late campaign · '.$guide['late'], 'Early maps · '.$guide['maps'], $guide['source']]);
     }
@@ -54,6 +57,11 @@ final class Poe1PlaySession
             return implode(', ', $names)."\nLast checked {$capture->retrieved_at} UTC · {$capture->source}";
         }
         $session = $this->session()->first();
+        if ((!$session || $session->game !== 'poe1') && preg_match('/\b(?:poe|path of exile)\s*1\b/i', $text)
+            && !preg_match('/\b(?:poe|path of exile)\s*2\b/i', $text) && BuildGuideLookup::requested($text)) {
+            $this->focus('poe1', config('build_companion.poe1.league'));
+            $session = $this->session()->first();
+        }
         if (! $session || $session->game !== 'poe1' || preg_match('/\b(?:poe|path of exile)\s*2\b/i', $text)) {
             return null;
         }
@@ -64,9 +72,9 @@ final class Poe1PlaySession
             }
             return null;
         }
-        $guides = $edition['guides'];
+        $guides = PoeVaultGuideFinder::catalogue($edition);
         $scope = ['game' => 'poe1', 'league' => $session->league];
-        if (($answer = app(MinionGuideLookup::class)->reply($text, $session, $edition)) !== null) {
+        if (($answer = app(BuildGuideLookup::class)->reply($text, $session, $edition)) !== null) {
             return $answer;
         }
         if (($answer = app(BuildDialogue::class)->reply(str_ends_with($utterance, '?') ? $text.'?' : $text, $session, $guides)) !== null) {
@@ -107,6 +115,9 @@ final class Poe1PlaySession
             return null;
         }
         if (preg_match('/^(?:show (?:me |my )?|my )?(?:loot )?filter$/i', $text)) {
+            if (!isset($guide['base'])) {
+                return 'I haven’t checked an exact loot-filter target for this guide. '.$guide['source'];
+            }
             if ($profile->target_status === 'equipped') {
                 return 'You reported equipping the target. Remove the old ring block from your filter copy. '.$guide['next'];
             }
@@ -115,7 +126,7 @@ final class Poe1PlaySession
                 ."\n\nShow\n    Class == \"Rings\"\n    BaseType == \"{$guide['base']}\"\n    SetBorderColor 70 205 255";
         }
         $header = preg_split('/\R-{4,}\R/', $text, 2)[0];
-        if (str_starts_with($text, 'Item Class: Rings') && substr_count($text, 'Item Class:') === 1
+        if (isset($guide['base']) && str_starts_with($text, 'Item Class: Rings') && substr_count($text, 'Item Class:') === 1
             && in_array($guide['base'], preg_split('/\R/', $header), true)) {
             $profiles->update(['target_status' => $profile->target_status === 'equipped' ? 'equipped' : 'inspected']);
             preg_match_all('/^(?:\+\d+% to (?:Fire|Cold|Lightning) Resistance|\+\d+ to maximum Life|Adds \d+ to \d+ Physical Damage to Attacks)(?: \(implicit\))?\r?$/mi', $text, $mods);
@@ -170,15 +181,18 @@ final class Poe1PlaySession
             $level = $profile->captured_level;
             $origin = 'GGG snapshot '.$profile->captured_at.' UTC';
         }
+        $position = $profile->early_maps ? 'Early maps' : 'Act '.($profile->act ?? '?');
+        $summary = "{$profile->character_name} · {$profile->build} · {$position}".' · Level '.($level === null ? '?' : "$level ($origin)")
+            .($profile->active_skill ? " · using {$profile->active_skill}" : '');
+        if (!empty($guide['discovered'])) {
+            return $summary."\n".$guide['pitch']."\nUse the publisher’s progression for your next gear or skill change.\n".$guide['source'];
+        }
         $stage = $profile->act === null ? 'Which act are you in? That changes the next skill and gear step.'
             : ($profile->act <= 2 ? $guide['start'] : ($profile->act < 6 ? $guide['switch'] : $guide['late']));
         if ($profile->early_maps) {
             $stage = $guide['maps'];
         }
-        $position = $profile->early_maps ? 'Early maps' : 'Act '.($profile->act ?? '?');
-
-        return "{$profile->character_name} · {$profile->build} · {$position}".' · Level '.($level === null ? '?' : "$level ($origin)")
-            .($profile->active_skill ? " · using {$profile->active_skill}" : '')."\n{$stage}\n"
+        return $summary."\n{$stage}\n"
             .($profile->target_status === 'equipped' ? $guide['next'] : $guide['target'])."\n".$guide['source'];
     }
 
