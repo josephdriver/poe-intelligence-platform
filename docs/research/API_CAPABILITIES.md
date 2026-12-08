@@ -91,3 +91,9 @@ Telegram identified the dedicated bot via `getMe`. Its webhook URL was initially
 The subsequent staging deployment enabled owner photos and exposed English Tesseract to the web process. The owner reported the verification fallback after sending an internet-sourced screenshot of level-70 body armour, outside the supported boots rule. This confirms a live photo-triggered reply. Successful file download, OCR extraction and a positive item match cannot be inferred from that reply.
 
 A qualifying public PoEDB boots screenshot also produced the fallback in the owner's chat. Local replay with the public source JPEG reproduced OCR header noise. A second segmentation mode read the decorated title and base separately under Debian Bookworm Tesseract. Application-level local replay with real English OCR and simulated Telegram download returned the expected level 16 and 20% speed.
+
+On Coolify staging revision `0f09e9f`, the original public JPEG passed through the deployed handler using simulated Telegram file retrieval and the container’s real English OCR. The reply reported level 16 and 20% movement speed. This replay did not send a Telegram message.
+
+With owner approval, a single staging sendPhoto of the public sample provided real Telegram photo variants for getFile and file download. At revision `0f09e9f` the deployed Apache callback returned the expected level 16 and 20% on a loopback request using those variants. The owner separately reported another fallback on their own upload. The loopback result does not verify that phone upload or phone-side delivery of a positive reply.
+
+The owner subsequently confirmed success after sending the tested JPEG crop as a photo in the paired private Telegram chat. This provides a phone-confirmed positive result for one qualifying boots tooltip on Coolify staging revision `0f09e9f` (8 December 2026, Brisbane).
