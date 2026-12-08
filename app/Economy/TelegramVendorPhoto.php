@@ -63,10 +63,22 @@ final class TelegramVendorPhoto
                 return self::RETRY;
             }
 
-            $ocr = Process::timeout(4)->env(['OMP_THREAD_LIMIT' => '1'])->input($bytes)
-                ->run(['tesseract', 'stdin', 'stdout', '-l', 'eng', '--psm', '6']);
+            $text = $this->ocr($bytes, 6);
+            $stats = $this->bootStats($text);
+            if ($stats === null) {
+                return self::RETRY;
+            }
+            if (! $this->startsWithBoots($text)) {
+                // Single-column segmentation can separate an ornate title border from the base name.
+                $column = $this->ocr($bytes, 4);
+                if (! $this->startsWithBoots($column) || $this->bootStats($column) !== $stats) {
+                    return self::RETRY;
+                }
+            }
 
-            return $ocr->successful() ? $this->fromText($ocr->output()) : self::RETRY;
+            [$level, $move] = $stats;
+
+            return "Possible alt keeper: I read boots requiring level $level with $move% increased movement speed. Double-check those numbers on the tooltip. This isn’t a price check or a verdict on other gear.";
         } catch (ConnectionException|\Illuminate\Process\Exceptions\ProcessTimedOutException|RuntimeException) {
             // HTTP/decoder failures must not expose bot tokens, image contents or secrets.
             return self::RETRY;
@@ -116,33 +128,44 @@ final class TelegramVendorPhoto
         return strlen($bytes) === $size ? $bytes : null;
     }
 
-    private function fromText(string $text): string
+    private function ocr(string $bytes, int $mode): string
+    {
+        $result = Process::timeout(4)->env(['OMP_THREAD_LIMIT' => '1'])->input($bytes)
+            ->run(['tesseract', 'stdin', 'stdout', '-l', 'eng', '--psm', (string) $mode]);
+
+        return $result->successful() ? $result->output() : '';
+    }
+
+    private function startsWithBoots(string $text): bool
+    {
+        $lines = preg_split('/\R/', trim(str_replace('’', "'", $text)));
+        $lines = array_values(array_filter(array_map('trim', $lines), fn ($line) => $line !== ''));
+        $base = '/\A(?:[a-z][a-z \x27-]{0,49} )?boots\z/i';
+
+        return count($lines) >= 4 && (preg_match($base, $lines[0])
+            || (preg_match('/\A[a-z][a-z \x27-]{0,49}\z/i', $lines[0]) && preg_match($base, $lines[1])));
+    }
+
+    /** @return array{int, int}|null */
+    private function bootStats(string $text): ?array
     {
         if (strlen($text) > 12000 || preg_match('/\bunidentified\b/i', $text)) {
-            return self::RETRY;
-        }
-        $lines = array_values(array_filter(array_map('trim', preg_split('/\R/', $text) ?: []), fn ($line) => $line !== ''));
-        // A single cropped tooltip must start with its name/base, with no adjacent tooltip.
-        // Check a named Boots base only; never infer from movement speed alone.
-        if (count($lines) < 4 || ! preg_match('/\A(?:[a-z][a-z \x27-]{0,49} )?boots\z/i', $lines[0])
-            && ! (preg_match('/\A[a-z][a-z \x27-]{0,49}\z/i', $lines[0])
-                && preg_match('/\A(?:[a-z][a-z \x27-]{0,49} )?boots\z/i', $lines[1]))) {
-            return self::RETRY;
+            return null;
         }
 
-        $text = implode("\n", $lines);
+        $text = implode("\n", array_map('trim', preg_split('/\R/', $text)));
         if (preg_match_all('/^Requires:? (?:Level )?(\d{1,3})(?:, [\d a-z,]+)?$/mi', $text, $levels, PREG_OFFSET_CAPTURE) !== 1
             || preg_match_all('/^(\d{1,2})% increased Movement Speed$/mi', $text, $speed, PREG_OFFSET_CAPTURE) !== 1
             || $levels[0][0][1] >= $speed[0][0][1]) {
-            return self::RETRY;
+            return null;
         }
 
         $level = (int) $levels[1][0][0];
         $move = (int) $speed[1][0][0];
         if ($level < 1 || $level > 20 || $move < 15) {
-            return self::RETRY;
+            return null;
         }
 
-        return "Possible alt keeper: I read boots requiring level $level with $move% increased movement speed. Double-check those numbers on the tooltip. This isn’t a price check or a verdict on other gear.";
+        return [$level, $move];
     }
 }

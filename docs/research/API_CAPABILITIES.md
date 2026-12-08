@@ -81,3 +81,13 @@ Production deployment of the same application revision succeeded. The production
 
 ### Telegram owner photo check (test branch)
 The owner-only webhook can opt in to one cropped Telegram photo for a narrow pre-vendor check. The Bot API `getFile` path is checked before streaming the bounded image from Telegram; English OCR is local, with no model API, stored photo, or stored transcript. Forwarded photos and albums are excluded. Synthetic request/decoder tests do not establish live download or in-game tooltip accuracy. See [isolated test steps](../deployment/coolify.md#private-test-one-item-photo).
+
+### Live staging check · 8 December 2026
+
+The isolated Coolify deployment of `36b938dd5bba3f04175edcfb9774398bdfe6d18c` served HTTP 200 at `/up` over verified HTTPS and HTTP 401 for anonymous dashboard requests. The web container used the dedicated private PostgreSQL 17 host and could read the Telegram receipt table.
+
+Telegram identified the dedicated bot via `getMe`. Its webhook URL was initially empty. An exact phrase in one direct message matched the owner chat via `getUpdates`. After registration with a webhook secret, `getWebhookInfo` returned the staging callback URL. A private pre-vendor question produced one receipt, and the owner confirmed the expected prompt on the phone.
+
+The subsequent staging deployment enabled owner photos and exposed English Tesseract to the web process. The owner reported the verification fallback after sending an internet-sourced screenshot of level-70 body armour, outside the supported boots rule. This confirms a live photo-triggered reply. Successful file download, OCR extraction and a positive item match cannot be inferred from that reply.
+
+A qualifying public PoEDB boots screenshot also produced the fallback in the owner's chat. Local replay with the public source JPEG reproduced OCR header noise. A second segmentation mode read the decorated title and base separately under Debian Bookworm Tesseract. Application-level local replay with real English OCR and simulated Telegram download returned the expected level 16 and 20% speed.

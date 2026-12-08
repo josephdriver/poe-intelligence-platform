@@ -51,6 +51,24 @@ final class TelegramVendorPhotoTest extends TestCase
         $this->assertDatabaseHas('callback_receipts', ['receipt' => 'message:1']);
     }
 
+    public function test_decorated_header_requires_matching_stats_and_a_named_base_on_the_second_read(): void
+    {
+        config(['market.telegram_vendor_photos_enabled' => true]);
+        $this->telegram($this->png());
+        $stats = "\nBoots\nRequires Level 16, 18 Dex, 18 Int\n20% increased Movement Speed";
+        $border = "a Nomic’s Storm =\n(34 Strapped Boots Ee)";
+        $clear = "Nomic’s Storm\nStrapped Boots";
+        Process::fake(['*' => Process::sequence()
+            ->push($border.$stats)->push($clear.$stats)
+            ->push($border.$stats)->push($clear.str_replace('Level 16', 'Level 18', $stats))
+            ->push($border.$stats)->push($border.$stats)]);
+
+        $this->assertStringContainsString('level 16 with 20%', $this->photo(1)->json('text'));
+        $this->photo(2)->assertJsonPath('text', TelegramVendorPhoto::RETRY);
+        $this->photo(3)->assertJsonPath('text', TelegramVendorPhoto::RETRY);
+        Process::assertRanTimes(fn ($process) => end($process->command) === '4', 3);
+    }
+
     public function test_feature_is_off_by_default_and_does_not_steal_albums_or_bug_reports(): void
     {
         $this->photo(1)->assertNoContent();
@@ -70,6 +88,7 @@ final class TelegramVendorPhotoTest extends TestCase
             ->push("Rawhide Boots\nEvasion Rating: 25\nRequires Level 12\n20% increased Movement Speed\nRequires Level 22")
             ->push("Rawhide Boots\nUnidentified\nRequires Level 12\n20% increased Movement Speed")
             ->push("Rawhide Boots\nEvasion Rating: 25\nRequires Level 42\n20% increased Movement Speed")
+            ->push("Unknown Item\nEvasion Rating: 25\nRequires Level 12\n20% increased Movement Speed")
             ->push("Unknown Item\nEvasion Rating: 25\nRequires Level 12\n20% increased Movement Speed")]);
         foreach (range(1, 4) as $update) {
             $this->photo($update, ['caption' => 'Should I vendor this?'])->assertOk()->assertJsonPath('text', TelegramVendorPhoto::RETRY);
@@ -95,7 +114,7 @@ final class TelegramVendorPhotoTest extends TestCase
     {
         Http::fake([
             self::API => Http::response(['ok' => true, 'result' => ['file_path' => 'photos/file_1.jpg', 'file_size' => strlen($bytes)]]),
-            self::FILE => Http::response($bytes),
+            self::FILE => fn () => Http::response($bytes),
         ]);
     }
 
