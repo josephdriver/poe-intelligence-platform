@@ -14,6 +14,9 @@ final class TelegramDesk
         if (preg_match('/^\/vendor(?:\s+([\s\S]*))?$/D', trim($text), $match)) {
             return app(VendorCheck::class)->review($match[1] ?? '');
         }
+        if (($play = app(Poe1PlaySession::class)->command($text)) !== null) {
+            return $play;
+        }
         if (str_starts_with(ltrim($text), 'Item Class:')) {
             return app(VendorCheck::class)->review($text);
         }

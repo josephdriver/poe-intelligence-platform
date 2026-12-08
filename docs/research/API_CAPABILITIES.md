@@ -97,3 +97,9 @@ On Coolify staging revision `0f09e9f`, the original public JPEG passed through t
 With owner approval, a single staging sendPhoto of the public sample provided real Telegram photo variants for getFile and file download. At revision `0f09e9f` the deployed Apache callback returned the expected level 16 and 20% on a loopback request using those variants. The owner separately reported another fallback on their own upload. The loopback result does not verify that phone upload or phone-side delivery of a positive reply.
 
 The owner subsequently confirmed success after sending the tested JPEG crop as a photo in the paired private Telegram chat. This provides a phone-confirmed positive result for one qualifying boots tooltip on Coolify staging revision `0f09e9f` (8 December 2026, Brisbane).
+
+### PoE 1 play-test capture · 8 December 2026
+
+The local Laravel collector fetched the documented [poe.ninja PoE 1 league list](https://poe.ninja/poe1/api/economy/leagues) into a disposable SQLite database at 10:42 UTC. It returned four ID/name pairs: Covens, Hardcore Covens, Standard and Hardcore. The collector records source and retrieval time. The provider supplies no observation time on these entries. This is league discovery only. The command caches the list for five minutes and uses an ETag for subsequent requests when supplied. [Economy API reference](https://poe.ninja/docs/api)
+
+The existing official GGG character probe can optionally retain level and retrieval time against an exact PoE 1 league and named profile. Tests exercised the persistence and freshness rules locally. An authorised real character response remains unverified. The pilot treats a retrieved level as fresh for 24 hours and prefers a newer owner-reported level. No game account data was retrieved in the public league check.

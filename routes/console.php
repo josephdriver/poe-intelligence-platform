@@ -239,7 +239,7 @@ Schedule::command('research:passages')->hourly()->withoutOverlapping();
 // Remove short-lived album metadata even after the intake flag is disabled.
 Schedule::call(fn () => app(\App\Economy\TelegramBugReportIntake::class)->purgeExpired())->name('telegram-bug-report-purge')->hourly()->withoutOverlapping();
 
-Artisan::command('companion:character-probe {game} {league} {character} {--user-agent=}', function (App\Economy\CharacterSnapshotReader $reader) {
+Artisan::command('companion:character-probe {game} {league} {character} {--user-agent=} {--save-level : Save the retrieved level to a matching PoE 1 companion profile}', function (App\Economy\CharacterSnapshotReader $reader) {
     if (! $this->input->isInteractive() || ! stream_isatty(STDIN) || ! $this->option('user-agent')) {
         $this->error('Use an interactive terminal and supply the registered OAuth User-Agent; do not pass a token on the command line.');
 
@@ -253,6 +253,13 @@ Artisan::command('companion:character-probe {game} {league} {character} {--user-
         $this->error($e->getMessage());
 
         return 1;
+    }
+
+    if ($this->option('save-level')) {
+        if (! app(App\Economy\Poe1PlaySession::class)->saveCapturedLevel($snapshot)) {
+            $this->error('A matching saved PoE 1 character and a valid returned level are required.');
+            return 1;
+        }
     }
 
     $this->line(json_encode([
@@ -312,4 +319,34 @@ Artisan::command('companion:loot-plan {manifest} {--previous=} {--filter-only}',
     }
 
     $this->output->getOutput()->write($out, false, \Symfony\Component\Console\Output\OutputInterface::OUTPUT_RAW);
+});
+
+Artisan::command('companion:poe1-leagues', function (App\Economy\Poe1LeagueCapture $capture) {
+    try {
+        $this->table(['League ID', 'Name'], $capture->capture());
+    } catch (\Exception $e) {
+        $this->error('League discovery failed. '.$e->getMessage());
+        return 1;
+    }
+})->purpose('Capture public PoE 1 league metadata once');
+
+Artisan::command('companion:poe1-guide-review {--reply= : Checked guide URL and fit, or why no current guide fits}', function () {
+    $query = DB::table('companion_play_sessions')->where([
+        'owner' => 'telegram', 'game' => 'poe1', 'league' => config('build_companion.poe1.league'), 'lookup_approved' => true,
+    ]);
+    $session = $query->first();
+    if (!$session) {
+        $this->info('No approved request in the current session.');
+        return;
+    }
+    $this->line($session->lookup_request);
+    if ($this->option('reply') !== null) {
+        $reply = trim($this->option('reply'));
+        if ($reply === '' || mb_strlen($reply) > 1500) {
+            $this->error('Use a review of 1–1500 characters.');
+            return 1;
+        }
+        $query->where('lookup_request', $session->lookup_request)->update(['lookup_result' => $reply]);
+        $this->info('Review ready. Ask the bot “any update?”.');
+    }
 });

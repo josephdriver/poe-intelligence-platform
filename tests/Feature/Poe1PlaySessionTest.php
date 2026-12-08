@@ -1,0 +1,96 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Economy\Poe1LeagueCapture;
+use App\Economy\Poe1PlaySession;
+use App\Economy\TelegramDesk;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+final class Poe1PlaySessionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(now('UTC')->parse('2026-12-08T10:15:00Z'));
+    }
+
+    private function say(string $text): string
+    {
+        return app(TelegramDesk::class)->command($text);
+    }
+
+    public function test_first_character_can_choose_refine_report_inspect_and_revisit(): void
+    {
+        $this->assertStringContainsString('Cyclone Slayer', $this->say('Help me choose a build in PoE 1'));
+        $this->assertStringContainsString('RF Chieftain', $this->say('I prefer fewer buttons'));
+        $this->assertStringContainsString('Early maps', $this->say('Pick RF Chieftain'));
+        $this->assertStringContainsString('Saved RF Chieftain for Delta', $this->say('My character is Delta'));
+        $this->assertStringContainsString('sustain', $this->say('Act 4, level 38, still using my levelling skill'));
+        $this->assertStringContainsString('Act 4 · Level 38 (reported) · using my levelling skill', $this->say('what’s next?'));
+        $this->assertStringContainsString('BaseType == "Ruby Ring"', $this->say('show my loot filter'));
+        $ring = "Item Class: Rings\nRarity: Rare\nTest Loop\nRuby Ring\n--------\n+24% to Fire Resistance (implicit)\n+15 to maximum Life";
+        $this->assertStringContainsString('+24% to Fire Resistance', $this->say($ring));
+        $this->assertStringContainsString('Saved Ruby Ring for later', $this->say('keeping for later'));
+        $this->assertStringContainsString('Inspect a Ruby Ring', $this->say('what’s next?'));
+        $this->assertStringContainsString('Recorded Ruby Ring as equipped', $this->say('equipped it'));
+        $this->assertStringContainsString('Remove the old ring block', $this->say('my filter'));
+        $this->assertStringContainsString('Start with life and capped', $this->say('starting maps'));
+        $this->say('Use Cyclone Slayer for Other in PoE 1');
+        $this->assertStringContainsString('Which act', $this->say('what’s next?'));
+        $this->say('Switch to character Delta');
+        $this->assertStringContainsString('Early maps', $this->say('what’s next?'));
+        $this->say('Starter builds for PoE 2');
+        $this->assertStringNotContainsString('Delta', $this->say('what’s next?'));
+    }
+
+    public function test_lookup_needs_consent_and_returns_an_operator_review(): void
+    {
+        $this->say('Starter builds for PoE 1');
+        $this->assertStringContainsString('Shall I look further', $this->say('I want minions'));
+        $this->say('any update');
+        $this->assertDatabaseHas('companion_play_sessions', ['lookup_approved' => false]);
+        $this->say('look further');
+        $this->artisan('companion:poe1-guide-review', ['--reply' => 'No checked current guide for that request.'])->assertSuccessful();
+        $this->assertStringContainsString('No checked current guide', $this->say('any update'));
+    }
+
+    public function test_optional_capture_is_scoped_and_fresh_manual_updates_win(): void
+    {
+        $this->say('Use RF Chieftain for Delta in PoE 1');
+        $session = app(Poe1PlaySession::class);
+        $snapshot = ['game' => 'poe1', 'name' => 'Delta', 'level' => 40, 'league' => 'Covens', 'retrieved_at' => now()->toIso8601String()];
+        $this->assertFalse($session->saveCapturedLevel(['league' => 'Standard'] + $snapshot));
+        $this->assertFalse($session->saveCapturedLevel(['game' => 'poe2'] + $snapshot));
+        $this->assertTrue($session->saveCapturedLevel($snapshot));
+        $this->assertStringContainsString('40 (GGG snapshot', $this->say('what’s next?'));
+        $this->travel(25)->hours();
+        $this->assertStringNotContainsString('40 (GGG snapshot', $this->say('what’s next?'));
+        $this->say('Act 5, level 42');
+        $this->assertStringContainsString('42 (reported)', $this->say('what’s next?'));
+    }
+
+    public function test_public_capture_revalidates_without_mixing_market_history(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([Poe1LeagueCapture::SOURCE => Http::sequence()
+            ->push([['id' => 'Example', 'name' => 'Example']], 200, ['ETag' => '"abc"'])
+            ->push(null, 304)->push(['bad' => true])]);
+        $this->artisan('companion:poe1-leagues')->assertSuccessful();
+        $this->artisan('companion:poe1-leagues')->assertSuccessful();
+        $this->assertStringContainsString('Example', $this->say('which PoE 1 leagues are active?'));
+        Http::assertSentCount(1);
+        $this->travel(6)->minutes();
+        $this->artisan('companion:poe1-leagues')->assertSuccessful();
+        Http::assertSent(fn ($request) => $request->hasHeader('If-None-Match', '"abc"'));
+        $this->travel(6)->minutes();
+        $this->artisan('companion:poe1-leagues')->assertFailed();
+        $this->assertSame('[{"id":"Example","name":"Example"}]', DB::table('companion_league_captures')->value('leagues'));
+        $this->assertDatabaseCount('quotes', 0);
+    }
+}
