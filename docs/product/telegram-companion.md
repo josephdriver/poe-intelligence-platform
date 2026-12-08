@@ -1,8 +1,17 @@
-# PoE 2: personal Telegram companion
+# Path of Exile 1 & 2: personal Telegram companion
 
 ## Direction
 
 One private Telegram chat for one player. It remembers the league and build for each character and helps me decide what to keep, equip, vendor, list, or craft. Existing market sites supply evidence; the existing Laravel app, dashboard, and Coolify deployment remain useful for ingestion and operations. Do not build a competing market browser, public product, or a budget setup form.
+
+## One bot, two games
+
+The shared part is the conversation: pre-vendor review, alt keepers, build questions, and eventually affordable currency spreads, volume flips and crafts. The game-specific part is what data is available and how it is interpreted. Keep the game identity explicit and separate market quotes, account snapshots, league wallets, items and build rules by game and league. Never infer that two leagues, currency names, bases or mods are equivalent just because the labels match. Ask for the game when a pasted item is ambiguous; use the selected character's game when known. Keep the existing PoE 2 ingestion running unchanged while preparing the new path.
+
+- **PoE 1:** Develop the private-tab workflow with a synthetic two-tab fixture first. The official [Account Stashes API](https://www.pathofexile.com/developer/docs/reference#stashes) can list and read private personal tabs with approved OAuth and player consent. If no usable authorised client exists, continue with fixtures and deliberate pasted inputs; [new app registration is currently paused](https://www.pathofexile.com/developer/docs#registeringyourapplication). No browser session cookies, public-tab requirement, or unsupported scraping.
+- **PoE 2:** Keep the existing pasted-item check independently usable. Add character snapshots only after confirming authorised inventory access and freshness. Treat private tabs as unsupported; don't invent complete holdings or infer that an uncaptured item is expendable. See [access research](../research/poe2-inventory-and-stash.md).
+- **First PoE 1 acceptance test:** Two synthetic private tabs in the same league, with a low-level alt keeper in one and a duplicate-looking item in the other. A chat review must identify the source tab and snapshot time. Repeat with a same-named PoE 2 item and show that it cannot leak into the PoE 1 result. Handle a missing tab and stale data explicitly. Repeat against one read-only approved account only after access is available.
+- **No migration needed for tonight's PoE 2 paste test.** A real PoE 1 test, game-aware ingest and proven sync are upcoming, not shipped.
 
 ## The experience
 
@@ -21,6 +30,6 @@ A private, read-only Telegram conversation using pasted in-game item text. Paste
 ## Handoff between sessions
 
 - **Already in the existing app:** market collectors and evidence, manual holdings, existing authenticated Telegram command handler and previews, production web deployment. The last unattended Codex run still targeted development; live Telegram and production Codex writeback are separate checks.
-- **Decided:** single-user Telegram first, “vendor” means selling to the in-game NPC or discarding/salvaging, character context per build and league, read-only advice, no automatic game actions. Preserve existing features but defer further dashboard work.
+- **Decided:** single-user Telegram first for PoE 1 and PoE 2, “vendor” means selling to the in-game NPC or discarding/salvaging, character context per build and league, read-only advice, no automatic game actions. Preserve existing features but defer further dashboard work.
 - **Open:** actual PoE 2 OAuth scope availability, inventory update lag, private stash ingestion or a manual fallback, input formats across clients, explicit alt-build preference, valuation sources, and what merits an unsolicited alert. GGG documents [character equipment and inventory](https://www.pathofexile.com/developer/docs/reference#characters) for the PoE 2 realm; the same reference lists account stashes for PoE 1 only. Access is not yet confirmed on this account.
 - **Next session:** record the exact branch and tested revision in `PROGRESS.md`. Capture tests run, outcomes, data source and environment, outstanding decisions, blockers and the single next step. Never store chat IDs, tokens, actual item text, character names or account identifiers in this public repository.
