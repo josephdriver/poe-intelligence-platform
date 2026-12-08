@@ -61,13 +61,34 @@ final class GuideProgression
                     : ['/quest|reaches level|main skill/i', '/\bsupport\b/i', '/multiple links|two wands/i'],
             };
             foreach ($patterns as $pattern) {
-                $matches = preg_grep($pattern, $section['lines']);
+                $matches = array_filter(preg_grep($pattern, $section['lines']), fn ($line) => ! preg_match('/cheap|expensive|worth [0-9]|late red maps/i', $line));
                 foreach (array_slice($matches, 0, $topic === 'overview' ? 2 : 4) as $line) {
                     $out[] = $line;
                 }
             }
         }
         return mb_strimwidth(implode("\n", array_unique($out)), 0, 2600, '…');
+    }
+
+    public function filterTargets(array $stages, object $character): array
+    {
+        $targets = [];
+        foreach ($stages as $stage) {
+            $matches = $character->early_maps ? $stage['maps'] : $character->act !== null
+                && $character->act >= $stage['first'] && $character->act <= $stage['last'];
+            if (! $matches) {
+                continue;
+            }
+            $written = implode(' ', $stage['lines']);
+            if (preg_match('/two sceptres or two wands/i', $written) && preg_match('/multiple links|linked sockets/i', $written)) {
+                $targets[] = 'Three-linked levelling wand or sceptre';
+            }
+            if (preg_match('/4-link/i', $written) && preg_match('/bow/i', $written)
+                && preg_match('/ballista|explosive arrow/i', (string) $character->active_skill)) {
+                $targets[] = 'Four-linked bow';
+            }
+        }
+        return $targets;
     }
 
     private function clean(string $text): string

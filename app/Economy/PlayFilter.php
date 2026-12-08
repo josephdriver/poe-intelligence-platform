@@ -22,6 +22,13 @@ final class PlayFilter
             $scope = ['game' => 'poe1', 'league' => $edition['league']];
             $targets = [];
             foreach (DB::table('companion_character_builds')->where($scope)->orderBy('character_key')->get() as $character) {
+                $guide = $guides[$character->build] ?? [];
+                if (! empty($guide['discovered'])) {
+                    $stages = app(PoeVaultGuideFinder::class)->stages($guide['source'], $edition);
+                    foreach (app(GuideProgression::class)->filterTargets($stages, $character) as $label) {
+                        $targets[$label][] = $character->character_name;
+                    }
+                }
                 $base = $guides[$character->build]['base'] ?? null;
                 if ($base && $character->target_status !== 'equipped') {
                     $targets[$base][] = $character->character_name;
@@ -60,7 +67,12 @@ final class PlayFilter
             }
             $blocks = [];
             foreach (array_keys($targets) as $base) {
-                $blocks[] = "Show\n    Class == \"Rings\"\n    BaseType == \"$base\"\n    SetBorderColor 70 205 255";
+                $condition = match ($base) {
+                    'Three-linked levelling wand or sceptre' => 'Class == "Wands" "Sceptres"'."\n    LinkedSockets >= 3",
+                    'Four-linked bow' => 'Class == "Bows"'."\n    LinkedSockets >= 4",
+                    default => 'Class == "Rings"'."\n    BaseType == \"$base\"",
+                };
+                $blocks[] = "Show\n    $condition\n    SetBorderColor 70 205 255";
             }
             return "PoE 1 · {$edition['league']} · filter v$id. Cyan marks a character target.\n".$summary."\n"
                 .($blocks ? "Prepend to a copy of your everyday filter:\n".implode("\n\n", $blocks) : 'Use your everyday filter without the companion prefix.');

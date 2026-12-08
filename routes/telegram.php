@@ -38,6 +38,13 @@ Route::post('/telegram/callback', function (Request $request) {
                 'text' => "Bug report {$reference} opened. Screenshot metadata only; no repair started.",
             ]);
         }
+        if (isset($msg['document']) && ($msg['caption'] ?? '') === '/pob' && !isset($msg['forward_origin'])) {
+            if (! DB::table('callback_receipts')->insertOrIgnore(['receipt' => 'message:'.$update, 'received_at' => now()])) {
+                return response()->noContent();
+            }
+            return response()->json(['method' => 'sendMessage', 'chat_id' => $owner,
+                'text' => app(\App\Economy\PobComparison::class)->document($msg['document'])]);
+        }
         if (! is_string($msg['text'] ?? null)) {
             return response()->noContent();
         }

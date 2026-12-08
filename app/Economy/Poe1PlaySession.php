@@ -81,7 +81,9 @@ final class Poe1PlaySession
         if (($answer = app(BuildGuideLookup::class)->reply($text, $session, $edition)) !== null) {
             return $answer;
         }
-        if (($answer = app(BuildDialogue::class)->reply(str_ends_with($utterance, '?') ? $text.'?' : $text, $session, $guides)) !== null) {
+        $focusedGuideQuestion = !empty($guides[$session->build]['discovered']) && $session->character_key
+            && preg_match('/^(?:what|which|where|how|tell|show)\b.*?\b(gems?|socket|gear|tree|passives?|points)\b/i', $text);
+        if (! $focusedGuideQuestion && ($answer = app(BuildDialogue::class)->reply(str_ends_with($utterance, '?') ? $text.'?' : $text, $session, $guides)) !== null) {
             return $answer;
         }
         foreach ($guides as $name => $guide) {
@@ -177,6 +179,9 @@ final class Poe1PlaySession
         }
         if (($updates || preg_match('/^(?:still )?using /i', $text)) && preg_match('/\busing (.{1,80})$/iu', $text, $m)) {
             $updates['active_skill'] = $m[1];
+        }
+        if (preg_match('/^(?:i (?:have )?|i[’\x27]ve )?switched to ([\pL \x27-]{2,70})$/iuD', $text, $match)) {
+            $updates['active_skill'] = trim($match[1]);
         }
         if ($updates) {
             $profiles->update($updates);

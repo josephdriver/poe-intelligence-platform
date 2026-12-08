@@ -11,6 +11,9 @@ final class TelegramDesk
 {
     public function command(string $text): string
     {
+        if (($answer = app(PobComparison::class)->reply($text)) !== null) {
+            return $answer;
+        }
         if (preg_match('/^\/vendor(?:\s+([\s\S]*))?$/D', trim($text), $match)) {
             return app(VendorCheck::class)->review($match[1] ?? '');
         }
