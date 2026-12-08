@@ -25,6 +25,10 @@ final class TelegramDesk
             return $preference;
         }
 
+        if (($build = app(BuildCompanion::class)->command($text)) !== null) {
+            return $build;
+        }
+
         $parts = preg_split('/\s+/', trim($text));
         $cmd = array_shift($parts);
         if ($cmd === '/brief') {
