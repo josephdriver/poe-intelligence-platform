@@ -66,6 +66,9 @@ final class Poe1PlaySession
         }
         $guides = $edition['guides'];
         $scope = ['game' => 'poe1', 'league' => $session->league];
+        if (($answer = app(MinionGuideLookup::class)->reply($text, $session, $edition)) !== null) {
+            return $answer;
+        }
         if (($answer = app(BuildDialogue::class)->reply(str_ends_with($utterance, '?') ? $text.'?' : $text, $session, $guides)) !== null) {
             return $answer;
         }
