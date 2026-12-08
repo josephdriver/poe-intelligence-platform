@@ -158,6 +158,7 @@ final class Poe1PlaySession
                 'gear' => 'gear', 'gem', 'gems', 'socket' => 'gems', default => 'tree',
             };
         }
+        $reportedMilestone = !empty($guide['discovered']) && app(GuideMilestones::class)->report($profile, $text);
         $updates = [];
         if (preg_match('/^(?:i(?:’m|\x27m| am) (?:in |at )?)?(?:early maps|starting maps|finished the campaign)$/iu', $text)) {
             $updates['early_maps'] = true;
@@ -186,7 +187,7 @@ final class Poe1PlaySession
         if ($updates) {
             $profiles->update($updates);
             $profile = (clone $profiles)->first();
-        } elseif ($topic === 'overview' && ! preg_match('/^(?:what(?:’s|\x27s| is) next|what should i upgrade|next step|my progress|where was i|done for tonight)$/iu', $text)) {
+        } elseif (!$reportedMilestone && $topic === 'overview' && ! preg_match('/^(?:what(?:’s|\x27s| is) next|what should i upgrade|next step|my progress|where was i|done for tonight)$/iu', $text)) {
             return null;
         }
         $level = $profile->level;
@@ -201,6 +202,9 @@ final class Poe1PlaySession
             .($profile->active_skill ? " · using {$profile->active_skill}" : '');
         if (!empty($guide['discovered'])) {
             $stages = app(PoeVaultGuideFinder::class)->stages($guide['source'], $edition);
+            if ($topic === 'overview' && ($gate = app(GuideMilestones::class)->transition($profile, $stages))) {
+                return $summary."\n".$gate."\n".$guide['source'];
+            }
             return $summary."\n".app(GuideProgression::class)->advice($stages, $profile->act, (bool) $profile->early_maps, $topic)."\n".$guide['source'];
         }
         $stage = $profile->act === null ? 'Which act are you in? That changes the next skill and gear step.'

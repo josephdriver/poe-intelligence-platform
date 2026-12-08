@@ -3,6 +3,7 @@
 namespace App\Economy;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 
 final class TelegramBugReportIntake
@@ -67,6 +68,33 @@ final class TelegramBugReportIntake
 
             return $acknowledged === 1 ? $report->reference : null;
         }, 3);
+    }
+
+    public function followUp(string $text): ?string
+    {
+        if (!preg_match('/^(?:for bug |bug )([0-9a-f-]{36})[,: ]+expected (.{3,500})$/isuD', trim($text), $m)) {
+            return null;
+        }
+        $area = match (true) {
+            (bool) preg_match('/auth|token|secret|security|deploy|delet/i', $m[2]) => 'human-review',
+            (bool) preg_match('/guide|act|levelling|leveling/i', $m[2]) => 'guide progression',
+            (bool) preg_match('/filter|watchlist/i', $m[2]) => 'loot filter',
+            default => 'human-review',
+        };
+        $changed = DB::table('telegram_bug_reports')->where('reference', $m[1])->whereNotNull('reported_at')->where('expires_at','>',now())
+            ->update(['expected_private' => Crypt::encryptString($m[2]), 'area' => $area]);
+        return $changed ? "Saved expected behaviour privately for bug {$m[1]} · $area." : 'That private report is unavailable or expired.';
+    }
+
+    public function handoff(string $reference): ?array
+    {
+        $report = DB::table('telegram_bug_reports')->where('reference', $reference)->whereNotNull('reported_at')->where('expires_at', '>', now())->first();
+        if (! $report || ! in_array($report->area, ['guide progression', 'loot filter'], true)) {
+            return null;
+        }
+        return ['area' => $report->area,
+            'fixture' => $report->area === 'guide progression' ? 'act-range guide heading' : 'two characters share a target',
+            'screenshot_count' => DB::table('telegram_bug_report_photos')->where('report_id',$report->id)->count()];
     }
 
     /** Run independently of any incoming messages before enabling the webhook. */

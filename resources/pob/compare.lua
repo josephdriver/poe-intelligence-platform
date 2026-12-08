@@ -42,29 +42,75 @@ if change.kind == "gear" then
     slot:SetSelItemId(assert(item.id))
     assert(slot.selItemId == item.id, "equip failed")
     description = change.slot
-elseif change.kind == "gem" then
+elseif change.kind == "gem" or change.kind == "support" then
     local group = assert(build.skillsTab.socketGroupList[change.group], "unknown socket group")
     local gem = assert(group.gemList[change.index], "unknown gem")
-    assert(gem.enabled and gem.nameSpec == change.name, "gem identity mismatch")
+    assert(type(change.name) == "string" and gem.nameSpec:lower() == change.name:lower(), "gem identity mismatch")
+    if change.kind == "support" then
+        assert(gem.gemData and gem.gemData.grantedEffect and gem.gemData.grantedEffect.support, "not a support")
+        assert(type(change.enabled) == "boolean", "missing toggle")
+        gem.enabled = change.enabled
+        description = gem.nameSpec..(gem.enabled and " enabled" or " disabled")
+    else
+        assert(gem.enabled, "inactive gem")
     assert(type(change.level) == "number" and change.level % 1 == 0 and change.level >= 1 and change.level <= 20, "invalid level")
     gem.level = change.level
-    build.skillsTab:ProcessSocketGroup(group)
-    description = gem.nameSpec.." level "..gem.level
-elseif change.kind == "tree" then
-    local node = assert(build.spec.nodes[change.node], "unknown passive")
-    assert(node.path and not node.alloc and not node.ascendancyName and not node.isMastery and not node.isMultipleChoiceOption, "unsupported passive")
-    assert(type(change.points) == "number" and change.points % 1 == 0 and change.points >= 1 and change.points <= 6, "point budget")
-    local old = {}
-    for id in pairs(build.spec.allocNodes) do old[id] = true end
-    build.spec:AllocNode(node)
-    local added = {}
-    for id in pairs(build.spec.allocNodes) do
-        if not old[id] then table.insert(added, tostring(id)) end
+        description = gem.nameSpec.." level "..gem.level
     end
-    for id in pairs(old) do assert(build.spec.allocNodes[id], "would require a refund") end
-    assert(node.alloc and #added > 0 and #added <= change.points, "route exceeds budget")
-    table.sort(added)
-    description = node.dn.." ("..#added.." points, node IDs "..table.concat(added,", ")..")"
+    build.skillsTab:ProcessSocketGroup(group)
+elseif change.kind == "tree" or change.kind == "suggest" then
+    local budget = change.points
+    assert(type(budget) == "number" and budget % 1 == 0 and budget >= 1 and budget <= 6, "point budget")
+    local function eligible(node)
+        return node and node.path and #node.path <= budget and not node.alloc and not node.ascendancyName
+            and not node.isMastery and not node.isMultipleChoiceOption and not node.expansionJewel
+            and node.type ~= "Socket" and not node.isAscendancyStart and not node.isProxy
+    end
+    local function allocate(id)
+        local node = build.spec.nodes[id]
+        assert(eligible(node), "unsupported route")
+        local old = {}
+        for key in pairs(build.spec.allocNodes) do old[key] = true end
+        build.spec:AllocNode(node)
+        local added = {}
+        for key in pairs(build.spec.allocNodes) do
+            if not old[key] then table.insert(added, tostring(key)) end
+        end
+        for key in pairs(old) do assert(build.spec.allocNodes[key], "would require a refund") end
+        assert(node.alloc and #added > 0 and #added <= budget, "route exceeds budget")
+        table.sort(added)
+        return node.dn.." ("..#added..(#added == 1 and " point" or " points")..", node IDs "..table.concat(added,", ")..")"
+    end
+    if change.kind == "tree" then
+        description = allocate(change.node)
+    else
+        local metric = ({life="Life", defence="Life", damage="TotalDPS", shield="EnergyShield"})[change.goal]
+        assert(metric, "unknown goal")
+        local candidates = {}
+        for id, node in pairs(build.spec.nodes) do
+            if eligible(node) then table.insert(candidates, {id=id, cost=#node.path}) end
+        end
+        table.sort(candidates, function(a,b)
+            if a.cost == b.cost then return a.id < b.id end
+            return a.cost < b.cost
+        end)
+        local state = build.spec:CreateUndoState()
+        local best, bestValue = nil, before[metric]
+        local limit = math.min(#candidates, 12)
+        for index = 1, limit do
+            local id = candidates[index].id
+            allocate(id)
+            local current = stats()
+            if current[metric] > bestValue then best, bestValue = id, current[metric] end
+            build.spec:RestoreUndoState(state)
+            stats()
+        end
+        if best then
+            description = allocate(best).." for "..metric.." among "..limit.." nearby routes checked"
+        else
+            description = "Keep your points for now. None of "..limit.." nearby routes improved "..metric
+        end
+    end
 else
     error("unknown comparison")
 end

@@ -41,8 +41,8 @@ final class RecommendationPreferencesTest extends TestCase
         $this->assertSame([$b], $prefs->rank([$a, $b], 'poe2', true));
         $send(7, 'Undo that')->assertOk();
         $this->assertSame([$a, $b], $prefs->rank([$a, $b], 'poe2', true));
-        $send(8, 'Show me fewer bulk flips')->assertOk();
-        $this->assertDatabaseCount('recommendation_preferences', 3);
+        $this->assertStringContainsString('Bulk currency flip', $send(8, 'Show me fewer bulk flips')->json('text'));
+        $this->assertDatabaseCount('recommendation_preferences', 4);
         $this->assertDatabaseCount('trades', 0);
     }
 

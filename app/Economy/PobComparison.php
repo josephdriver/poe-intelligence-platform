@@ -29,7 +29,7 @@ final class PobComparison
             ];
             return $this->calculate($game, file_get_contents(resource_path("pob/examples/$game.xml")), $changes[strtolower($m[2])], 'Synthetic practice');
         }
-        if (! preg_match('/^(?:\/pob\b|compare (?:my |this )?(?:ring|helmet|boots|belt|amulet|gloves|body armour)|try (?:passive|gem)\b)/i', $text)) {
+        if (! preg_match('/^(?:\/pob\b|compare (?:my |this )?(?:ring|helmet|boots|belt|amulet|gloves|body armour)|try (?:passive|gem|support)\b|(?:where|how|what|which|spend).*\bpoints?\b.*\b(?:defen[cs]e|life|damage|shield)\b)/i', $text)) {
             return null;
         }
         $scope = $this->scope();
@@ -53,8 +53,15 @@ final class PobComparison
         } elseif (preg_match('/^(?:\/pob gem|try gem) (.+?) (?:at )?level (\d+) (?:in )?group (\d+) (?:socket|gem) (\d+)$/iD', $text, $m)) {
             $change = ['kind' => 'gem', 'name' => $m[1], 'level' => (int) $m[2], 'group' => (int) $m[3], 'index' => (int) $m[4]];
         }
+        if (preg_match('/^(?:try support|\/pob support) (.+?) (on|off) in group (\d+) socket (\d+)$/iD', $text, $m)) {
+            $change = ['kind' => 'support', 'name' => $m[1], 'enabled' => strtolower($m[2]) === 'on', 'group' => (int) $m[3], 'index' => (int) $m[4]];
+        }
+        if (preg_match('/\b(\d) (?:passive )?points?\b.*?\b(defen[cs]e|life|damage|shield)\b/i', $text, $m)) {
+            $goal = strtolower($m[2]);
+            $change = ['kind' => 'suggest', 'points' => (int) $m[1], 'goal' => $goal === 'defense' ? 'defence' : $goal];
+        }
         if (! $change) {
-            return "Saved build for {$scope['character_key']} · {$scope['game']} · {$scope['league']} · {$record->imported_at} UTC.\nCompare Ring 1 followed by the exact item on a new line, try passive NODE with 3 points, or try gem Fireball at level 19 in group 1 socket 1.";
+            return "Saved build for {$scope['character_key']} · {$scope['game']} · {$scope['league']} · {$record->imported_at} UTC.\nCompare Ring 1 followed by the exact item on a new line, try passive NODE with 3 points, try gem Fireball at level 19 in group 1 socket 1, or ask where to spend 3 points for damage.";
         }
         return $this->calculate($scope['game'], Crypt::decryptString($record->export), $change, $scope['character_key'].' · '.$scope['league'].' · snapshot '.$record->imported_at.' UTC');
     }

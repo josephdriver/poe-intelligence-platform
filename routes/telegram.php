@@ -49,6 +49,12 @@ Route::post('/telegram/callback', function (Request $request) {
             return response()->noContent();
         }
 
+        if (preg_match('/^(?:send (?:me )?(?:my |the )?filter file|\/filter file)[.!]?$/iD', trim($msg['text']))) {
+            if (! DB::table('callback_receipts')->insertOrIgnore(['receipt' => 'message:'.$update, 'received_at' => now()])) {
+                return response()->noContent();
+            }
+            return response()->json(['method' => 'sendMessage', 'chat_id' => $owner, 'text' => app(\App\Economy\FilterDelivery::class)->file($owner)]);
+        }
         return DB::transaction(function () use ($update, $msg, $owner) {
             if (! DB::table('callback_receipts')->insertOrIgnore(['receipt' => 'message:'.$update, 'received_at' => now()])) {
                 return response()->noContent();

@@ -11,6 +11,21 @@ final class TelegramDesk
 {
     public function command(string $text): string
     {
+        if (config('market.telegram_bug_reports_enabled') && ($answer = app(TelegramBugReportIntake::class)->followUp($text)) !== null) {
+            return $answer;
+        }
+        if (($answer = app(StashReview::class)->reply($text)) !== null) {
+            return $answer;
+        }
+        if (($answer = app(GearDecision::class)->reply($text)) !== null) {
+            return $answer;
+        }
+        if (($answer = app(FilterDelivery::class)->poe2($text)) !== null) {
+            return $answer;
+        }
+        if (($answer = app(TownCompanion::class)->reply($text)) !== null) {
+            return $answer;
+        }
         if (($answer = app(PobComparison::class)->reply($text)) !== null) {
             return $answer;
         }

@@ -40,6 +40,11 @@ final class TelegramBugReportIntakeTest extends TestCase
         $this->assertStringNotContainsString('not-stored', $dump);
         $this->assertStringNotContainsString('Private example text', $dump);
 
+        $this->assertStringContainsString('Saved expected behaviour', $intake->followUp("Bug $reference: expected the private guide to recognise my current act"));
+        $this->assertSame(['area' => 'guide progression', 'fixture' => 'act-range guide heading', 'screenshot_count' => 3], $intake->handoff($reference));
+        $intake->followUp("Bug $reference: expected the login token to work");
+        $this->assertNull($intake->handoff($reference));
+
         $this->travel(25)->hours();
         $this->assertSame(1, $intake->purgeExpired());
         $this->assertDatabaseCount('telegram_bug_report_photos', 0);

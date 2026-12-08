@@ -7,16 +7,19 @@ use Illuminate\Support\Facades\DB;
 final class RecommendationPreferences
 {
     private const STRATEGIES = [
+        'bulk flips' => 'Bulk currency flip',
+        'crafts' => 'Craft comparison',
         'discounts' => 'Discount with turnover',
         'guide mentions' => 'Corroborated item mention',
     ];
 
     public function command(string $text): ?string
     {
+        $focusedGame = DB::table('companion_play_sessions')->where('owner','telegram')->value('game') ?? 'poe2';
         $text = strtolower(trim($text, " \t\r\n.!?"));
         $text = str_replace('’', "'", $text);
         if (preg_match('/^undo (?:that|my last preference)(?: (?:for|in) (poe[12]))?$/D', $text, $m)) {
-            $game = $m[1] ?? 'poe2';
+            $game = $m[1] ?? $focusedGame;
 
             return DB::transaction(function () use ($game): string {
                 $row = $this->active($game)->lockForUpdate()->first();
@@ -30,22 +33,22 @@ final class RecommendationPreferences
             });
         }
         if (preg_match('/^(?:what have i taught you|show my preferences|\/preferences)(?: (?:for|in) (poe[12]))?$/D', $text, $m)) {
-            $game = $m[1] ?? 'poe2';
+            $game = $m[1] ?? $focusedGame;
             $rules = $this->rules($game);
 
             return $rules ? $this->label($game)." recommendations:\n".implode("\n", array_map(fn ($strategy, $mode) => "$strategy: $mode", array_keys($rules), $rules)) : 'No saved '.$this->label($game).' recommendation preferences.';
         }
-        if (! preg_match('/^(show me fewer|show me less|show me more|never suggest|never send me) (.+?)(?: (?:for|in) (poe[12]))?$/D', $text, $m)) {
+        if (! preg_match('/^(show me fewer|show me less|show me more|never suggest|never send me|mute) (.+?)(?: (?:for|in) (poe[12]))?$/D', $text, $m)) {
             return null;
         }
-        $game = $m[3] ?? 'poe2';
+        $game = $m[3] ?? $focusedGame;
         $strategy = self::STRATEGIES[$m[2]] ?? null;
         if (! $strategy) {
-            return 'I haven’t changed anything. This test version understands “discounts” and “guide mentions”.';
+            return 'I haven’t changed anything. This test version understands discounts, guide mentions, bulk flips and crafts.';
         }
         $mode = match ($m[1]) {
             'show me more' => 'more',
-            'never suggest', 'never send me' => 'mute',
+            'never suggest', 'never send me', 'mute' => 'mute',
             default => 'less',
         };
         if (($this->rules($game)[$strategy] ?? null) === $mode) {

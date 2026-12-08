@@ -350,3 +350,24 @@ Artisan::command('companion:poe1-guide-review {--reply= : Checked guide URL and 
         $this->info('Review ready. Ask the bot “any update?”.');
     }
 });
+
+Artisan::command('companion:poe1-market {league} {kind}', function (App\Economy\TownCompanion $town) {
+    $count = $town->capture($this->argument('league'), $this->argument('kind'));
+    $this->info("Stored {$count} public market observations.");
+})->purpose('Capture a single PoE 1 overview for the private town planner');
+
+Artisan::command('companion:bug-handoff {reference}', function (App\Economy\TelegramBugReportIntake $intake) {
+    $payload = $intake->handoff($this->argument('reference'));
+    if (! $payload) {
+        $this->error('No eligible current report. Human review is required.');
+        return 1;
+    }
+    $this->line(json_encode($payload, JSON_THROW_ON_ERROR));
+})->purpose('Emit only the fixture and category for an isolated bug rehearsal');
+
+Artisan::command('companion:stash-review {league} {tabs*} {--user-agent=}', function (App\Economy\Poe1StashReader $reader, App\Economy\StashReview $review) {
+    $agent = (string) $this->option('user-agent');
+    $token = $this->secret('Approved PoE 1 account:stashes token');
+    $review->save($reader->snapshot($this->argument('league'), $this->argument('tabs'), (string) $token, $agent));
+    $this->info('Saved the time-limited selected-tab review for the owner.');
+})->purpose('Prepare a private review from a one-shot authorised PoE 1 stash read');

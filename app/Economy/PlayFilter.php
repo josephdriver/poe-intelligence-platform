@@ -34,6 +34,12 @@ final class PlayFilter
                     $targets[$base][] = $character->character_name;
                 }
             }
+            foreach (DB::table('companion_watch_bases')->where($scope)->orderBy('character_key')->get() as $watch) {
+                $targets['Exact base · '.$watch->base][] = $watch->character_key;
+            }
+            foreach (app(TownCompanion::class)->currencyWatches($scope) as $name) {
+                $targets['Market watch · '.$name] = ['sustained liquid currency observations'];
+            }
             ksort($targets);
             $scope['patch'] = $edition['patch'];
             $history = DB::table('companion_filter_versions')->where($scope)->orderByDesc('id');
@@ -65,17 +71,30 @@ final class PlayFilter
                     'targets' => json_encode($targets, JSON_THROW_ON_ERROR), 'created_at' => now('UTC'),
                 ]);
             }
-            $blocks = [];
-            foreach (array_keys($targets) as $base) {
-                $condition = match ($base) {
-                    'Three-linked levelling wand or sceptre' => 'Class == "Wands" "Sceptres"'."\n    LinkedSockets >= 3",
-                    'Four-linked bow' => 'Class == "Bows"'."\n    LinkedSockets >= 4",
-                    default => 'Class == "Rings"'."\n    BaseType == \"$base\"",
-                };
-                $blocks[] = "Show\n    $condition\n    SetBorderColor 70 205 255";
-            }
-            return "PoE 1 · {$edition['league']} · filter v$id. Cyan marks a character target.\n".$summary."\n"
-                .($blocks ? "Prepend to a copy of your everyday filter:\n".implode("\n\n", $blocks) : 'Use your everyday filter without the companion prefix.');
+            $prefix = $this->render($targets);
+            return "PoE 1 · {$edition['league']} · filter v$id. Cyan marks character targets. Orange marks market watches.\n".$summary."\n"
+                .($prefix !== '' ? "Prepend to a copy of your everyday filter:\n".$prefix : 'Use your everyday filter without the companion prefix.');
         });
     }
+    public function render(array $targets): string
+    {
+        $blocks = [];
+        foreach (array_keys($targets) as $base) {
+            if (str_starts_with($base, 'Market watch · ')) {
+                $currency = mb_substr($base, mb_strlen('Market watch · '));
+                $blocks[] = "Show\n    Class == \"Stackable Currency\"\n    BaseType == \"$currency\"\n    SetBorderColor 255 154 65\n    MinimapIcon 1 Orange Triangle";
+                continue;
+            }
+            $condition = match ($base) {
+                'Three-linked levelling wand or sceptre' => 'Class == "Wands" "Sceptres"'."\n    LinkedSockets >= 3",
+                'Four-linked bow' => 'Class == "Bows"'."\n    LinkedSockets >= 4",
+                default => str_starts_with($base, 'Exact base · ')
+                    ? 'BaseType == "'.mb_substr($base, mb_strlen('Exact base · ')).'"'
+                    : 'Class == "Rings"'."\n    BaseType == \"$base\"",
+            };
+            $blocks[] = "Show\n    $condition\n    SetBorderColor 70 205 255";
+        }
+        return implode("\n\n", $blocks);
+    }
+
 }
