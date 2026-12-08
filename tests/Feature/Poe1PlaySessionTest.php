@@ -91,7 +91,7 @@ final class Poe1PlaySessionTest extends TestCase
         Http::fake([
             $index => Http::response('<a rel="next" href="'.$index.'?page=2">Next</a>'),
             $index.'?page=2' => Http::response('<table><tr><th><a href="'.$url.'">'.$title.'</a><ul><li><a>Low Budget</a></li></ul></th></tr></table>'),
-            $url => Http::response('<h1>'.$title.'</h1><h3>Act 4</h3><p>Use Frost Totem Support.</p><h3>Act 9</h3><p>Use Other Support.</p>'),
+            $url => Http::response('<h1>'.$title.'</h1><h3>Acts 3 &#8211; 5</h3><p>Use Frost Totem Support.</p><h3>Act 9</h3><p>Use Other Support.</p>'),
         ]);
         $this->assertStringContainsString('Shall I look further', $this->say('In PoE 1 I feel like playing cheap frost totems'));
         Http::assertNothingSent();

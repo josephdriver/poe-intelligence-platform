@@ -90,7 +90,7 @@ final class PoeVaultGuideFinder
 
     private function stageKey(string $url, array $edition): string
     {
-        return 'guide-stages:'.hash('sha256', $edition['league'].'|'.$edition['patch'].'|'.$url);
+        return 'guide-stages-v2:'.hash('sha256', $edition['league'].'|'.$edition['patch'].'|'.$url);
     }
 
     public function stages(string $url, array $edition): array

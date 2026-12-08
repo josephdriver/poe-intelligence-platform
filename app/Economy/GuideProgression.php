@@ -13,7 +13,7 @@ final class GuideProgression
         $stages = [];
         foreach ($doc->query('//h2|//h3|//h4|//h5') as $heading) {
             $title = $this->clean($heading->textContent);
-            if (! preg_match('/^Acts?\s+(\d{1,2})(?:\s*[-–—]\s*(\d{1,2}))?\b/i', $title, $m)) {
+            if (! preg_match('/^Acts?\s+(\d{1,2})(?:\s*[-–—]\s*(\d{1,2}))?\b/iu', $title, $m)) {
                 continue;
             }
             $lines = [];
