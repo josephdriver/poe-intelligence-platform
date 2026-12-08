@@ -11,6 +11,16 @@ final class TelegramDesk
 {
     public function command(string $text): string
     {
+        if (preg_match('/^\/vendor(?:\s+([\s\S]*))?$/D', trim($text), $match)) {
+            return app(VendorCheck::class)->review($match[1] ?? '');
+        }
+        if (str_starts_with(ltrim($text), 'Item Class:')) {
+            return app(VendorCheck::class)->review($text);
+        }
+        if (preg_match('/^anything (?:in my (?:bag|inventory) )?i shouldn[’\x27]t vendor[?.!]?$/iuD', trim($text))) {
+            return VendorCheck::PROMPT;
+        }
+
         $parts = preg_split('/\s+/', trim($text));
         $cmd = array_shift($parts);
         if ($cmd === '/brief') {
@@ -64,7 +74,7 @@ final class TelegramDesk
             return $rows->map(fn ($r) => $r->status.' · '.($names[$r->item] ?? $r->item).' · /check '.$r->id)->implode("\n") ?: 'No reserved entries or open positions.';
         }
         if (! in_array($cmd, ['/check', '/queue_item', '/dismiss', '/release', '/bought', '/sold'], true)) {
-            return "/brief · current leads\n/stash · owned lots\n/listing LOT QUANTITY PRICE_PER_UNIT · manual listing draft\n/stash_sold LOT QUANTITY TOTAL_NET_PROCEEDS · record completed stash sale\n/queue · reservations and open positions\n/check ID · prices, evidence and manual listing checklist\n/queue_item ID · reserve capital\n/dismiss ID or /release ID\nAfter a completed one-unit trade, record its actual cost or net proceeds with /bought ID AMOUNT or /sold ID AMOUNT.";
+            return "/vendor ITEM TEXT · quick pre-vendor check\n/brief · current leads\n/stash · owned lots\n/listing LOT QUANTITY PRICE_PER_UNIT · manual listing draft\n/stash_sold LOT QUANTITY TOTAL_NET_PROCEEDS · record completed stash sale\n/queue · reservations and open positions\n/check ID · prices, evidence and manual listing checklist\n/queue_item ID · reserve capital\n/dismiss ID or /release ID\nAfter a completed one-unit trade, record its actual cost or net proceeds with /bought ID AMOUNT or /sold ID AMOUNT.";
         }
         if (! preg_match('/^[1-9][0-9]{0,17}$/D', $parts[0] ?? '')) {
             return 'Supply the numeric opportunity ID shown in the alert.';

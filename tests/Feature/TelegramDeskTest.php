@@ -29,6 +29,26 @@ final class TelegramDeskTest extends TestCase
         $this->assertDatabaseCount('trades', 2);
     }
 
+    public function test_pre_vendor_check_uses_only_pasted_evidence_and_creates_no_trade(): void
+    {
+        config(['market.telegram_secret' => 'hook', 'market.telegram_chat' => '123']);
+        $headers = ['X-Telegram-Bot-Api-Secret-Token' => 'hook'];
+        $send = fn ($id, $text, $sender = 123) => $this->postJson('/api/telegram/callback', [
+            'update_id' => $id,
+            'message' => ['from' => ['id' => $sender], 'chat' => ['id' => 123, 'type' => 'private'], 'text' => $text],
+        ], $headers);
+        $boots = "Item Class: Boots\nRarity: Magic\nFixture Boots\n--------\nRequirements:\nLevel: 12\nDex: 15\n--------\n20% increased Movement Speed";
+        $send(10, "/vendor\n".$boots, 999)->assertForbidden();
+        $send(10, "Anything in my bag I shouldn’t vendor?")->assertOk()->assertJsonPath('text', \App\Economy\VendorCheck::PROMPT);
+        $flagged = $send(11, $boots)->assertOk()->assertJsonPath('method', 'sendMessage')->json('text');
+        $this->assertStringContainsString('Hold for an alt: boots requiring level 12', $flagged);
+        $this->assertStringContainsString('Based only on pasted text', $flagged);
+        $unmatched = $send(12, "/vendor\n".str_replace('Level: 12', 'Level: 42', $boots))->assertOk()->json('text');
+        $this->assertStringContainsString('No keeper matched', $unmatched);
+        $this->assertStringNotContainsString('Hold for an alt', $unmatched);
+        $this->assertDatabaseCount('trades', 0);
+    }
+
     public function test_manual_listing_draft_uses_remaining_units_and_makes_no_sale(): void
     {
         $q = DB::table('quotes')->insertGetId(['league' => 'T', 'source' => 'ninja-unique', 'denomination' => 'divine', 'item' => 'Ring', 'price' => 3, 'observed_at' => now(), 'category' => 'UniqueAccessories']);
