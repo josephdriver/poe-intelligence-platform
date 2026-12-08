@@ -238,3 +238,28 @@ Schedule::command('research:passages')->hourly()->withoutOverlapping();
 
 // Remove short-lived album metadata even after the intake flag is disabled.
 Schedule::call(fn () => app(\App\Economy\TelegramBugReportIntake::class)->purgeExpired())->name('telegram-bug-report-purge')->hourly()->withoutOverlapping();
+
+Artisan::command('companion:character-probe {game} {league} {character} {--user-agent=}', function (App\Economy\CharacterSnapshotReader $reader) {
+    if (! $this->input->isInteractive() || ! stream_isatty(STDIN) || ! $this->option('user-agent')) {
+        $this->error('Use an interactive terminal and supply the registered OAuth User-Agent; do not pass a token on the command line.');
+
+        return 1;
+    }
+
+    $token = (string) $this->secret('Authorised GGG access token (input is hidden)', false);
+    try {
+        $snapshot = $reader->snapshot((string) $this->argument('game'), (string) $this->argument('league'), (string) $this->argument('character'), $token, (string) $this->option('user-agent'));
+    } catch (InvalidArgumentException | RuntimeException $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+
+    $this->line(json_encode([
+        'game' => $snapshot['game'], 'league' => $snapshot['league'], 'level' => $snapshot['level'],
+        'retrieved_at' => $snapshot['retrieved_at'], 'provider_observed_at' => null, 'bag_status' => $snapshot['bag_status'],
+        'bag_item_entries' => $snapshot['bag'] === null ? null : count($snapshot['bag']),
+        'equipment_item_entries' => $snapshot['equipment'] === null ? null : count($snapshot['equipment']),
+        'skill_item_entries' => $snapshot['skills'] === null ? null : count($snapshot['skills']),
+    ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+});

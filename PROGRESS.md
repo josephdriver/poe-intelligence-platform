@@ -180,3 +180,7 @@ Verified locally with the owner webhook and a frozen clock: 64 PHP tests / 444 a
 ### Path of Building feasibility
 
 A cloud Linux smoke test ran both pinned headless engines and calculated a real Fireball DPS/life trade-off for a synthetic one-slot ring swap. See [versions, outputs and fixture](docs/research/headless-pob.md). PoE 2 loaded a 0.5 tree and emitted missing-node warnings; 1.0 and desktop parity remain unverified. No live account or service was touched.
+
+## Character snapshot probe · 8 December 2026 (Brisbane)
+
+The one-shot reader validates the game route, exact character and league before returning any data. PoE 1 can read a returned backpack and compare two controlled snapshots; PoE 2 returns equipped gear and skills, never a fabricated empty bag. The generic Get Character description mentions inventory, but the detailed schema explicitly reserves backpack inventory for PoE 1. Retrieval time is labelled separately from unknown server observation time. The optional interactive count-only probe does not persist tokens or private item text, retry, or schedule collection. See [operator notes and scope](docs/research/poe2-inventory-and-stash.md). Offline PHP 8.4.28/SQLite suite: 68 tests and 464 assertions; TypeScript and Vite passed. No live OAuth, Telegram or Coolify calls, merges or deployments.
