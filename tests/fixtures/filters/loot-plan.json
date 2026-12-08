@@ -1,0 +1,25 @@
+{
+  "game": "poe2",
+  "league": "Sample League",
+  "patch": "0.5.5",
+  "characters": [
+    {"name":"Delta","build":"Sample Bolt","level":20,"targets":[{"base":"Desolate Crossbow","min_item_level":20,"from_level":18,"until_level":28}]},
+    {"name":"DeltaAlt","build":"Sample Grenade","level":28,"targets":[{"base":"Desolate Crossbow","min_item_level":30}]}
+  ],
+  "market": {
+    "game":"poe2",
+    "league":"Sample League",
+    "patch":"0.5.5",
+    "origin":"fixture",
+    "source":"ggg-hourly",
+    "denomination":"divine",
+    "observed_at":"2026-12-08T07:00:00Z",
+    "items":[
+      {"kind":"currency","base":"Mirror of Kalandra","current":12,"prior":11,"units":30},
+      {"kind":"currency","base":"Perfect Jeweller's Orb","current":2,"prior":1.9,"units":300},
+      {"kind":"currency","base":"Orb of Alchemy","current":0.25,"prior":0.15,"units":200},
+      {"kind":"currency","base":"Exalted Orb","current":0.8,"prior":0.1,"units":1},
+      {"kind":"unique_base","base":"Silk Robe","current":15,"prior":1,"units":50}
+    ]
+  }
+}

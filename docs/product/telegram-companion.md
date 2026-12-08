@@ -73,3 +73,7 @@ The chat supports several characters in the current league per game. Match names
 ## Notice unfamiliar valuable drops without photographing everything
 
 Prioritise native PoE 2 drop cues over waiting for a backpack API. A current full loot filter is the default. Our [Loot Watch preview](../deployment/poe2-loot-watch.md) is a small, show-only test for cross-build currencies and high-tier unidentified rares. A cue is a reason to look, not a valuation, and no cue is not an all-clear. Keep the phone photo workflow for selective tooltip review and keep deeper pricing and crafting separate. Do not promise automatic pickup or Telegram events: the native filter alerts in game, not in the bot. No continuous screen, clipboard or game-state capture.
+
+### Dynamic filter direction
+
+Layer a reviewed, non-hiding prefix over the player's full filter. Track eligible bases across all active current-league characters and separate build need from premium liquid currency, general value and trend watches. No “god-tier” promise for unknown rare affixes or shared unique bases. Keep the standout sound for reliable signals and use tooltip inspection for ambiguous cases. Send an optional deduplicated Telegram refresh note only when a change matters, with a short added/removed rundown; the owner reviews and replaces the filter. See [dynamic plan instructions](../deployment/poe2-loot-watch.md#dynamic-reviewed-prefixes). A future Linux/Bazzite helper should be an explicitly user-triggered capture, not live private PoE 2 tab access.

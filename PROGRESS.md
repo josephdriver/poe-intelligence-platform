@@ -188,3 +188,7 @@ The one-shot reader validates the game route, exact character and league before 
 ## PoE 2 pickup-time Loot Watch · 8 December 2026 (Brisbane)
 
 Added a standalone, show-only preview and an optional filter-prefix generator. The preview highlights selected currencies and unidentified rares at tier 4+ without installing anything or hiding unmarked items. Optional unique-base cues identify the base only. Verified against the publisher’s syntax and the pinned NeverSink PoE 2 filter examples, plus 72 local PHP tests / 478 assertions, TypeScript and Vite. Client import and 1.0 behaviour remain unverified. [Preview and instructions](docs/deployment/poe2-loot-watch.md). Photo-based gear assessment, automatic inventory observation and Telegram delivery are separate and remain unverified.
+
+## Dynamic Loot Watch proposals · 8 December 2026 (Brisbane)
+
+The offline plan generator merges current-league build targets from multiple characters with timestamped, same-scope currency evidence. It previews gold, pink, green and orange cues; filters low-activity, stale and non-precise market input; compares a prior reviewed snapshot and explains refresh reasons. It does not read live inputs, install or publish a filter, or send Telegram notices. The generated prefix has no Hide or catch-all and synthetic market plans cannot be exported directly. 76 local PHP tests / 504 assertions and TypeScript/Vite passed. [Usage and next checks](docs/deployment/poe2-loot-watch.md#dynamic-reviewed-prefixes).

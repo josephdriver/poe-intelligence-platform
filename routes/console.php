@@ -282,3 +282,34 @@ Artisan::command('companion:loot-filter {--rare-tier=4} {--unique-base=*} {--pre
 
     $this->output->getOutput()->write($filter, false, \Symfony\Component\Console\Output\OutputInterface::OUTPUT_RAW);
 });
+
+Artisan::command('companion:loot-plan {manifest} {--previous=} {--filter-only}', function (App\Economy\Poe2LootPlan $planner) {
+    $load = function (string $path): array {
+        if (! is_file($path) || ! is_readable($path) || filesize($path) > 65536) {
+            throw new InvalidArgumentException('Choose a readable local JSON file under 64 KiB.');
+        }
+        $json = file_get_contents($path, false, null, 0, 65537);
+        if ($json === false || strlen($json) > 65536 || ! is_array($data = json_decode($json, true, 20, JSON_THROW_ON_ERROR))) {
+            throw new InvalidArgumentException('Expected a JSON object.');
+        }
+
+        return $data;
+    };
+    try {
+        $manifest = $load((string) $this->argument('manifest'));
+        $previous = $this->option('previous') ? $load((string) $this->option('previous')) : null;
+        $result = $planner->preview($manifest, $previous['snapshot'] ?? $previous);
+        if ($this->option('filter-only') && $result['market_origin'] === 'fixture') {
+            $this->error('Synthetic market plans are review-only; no installable prefix was exported.');
+
+            return 1;
+        }
+        $out = $this->option('filter-only') ? $result['filter_prefix'] : json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
+    } catch (InvalidArgumentException | JsonException $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+
+    $this->output->getOutput()->write($out, false, \Symfony\Component\Console\Output\OutputInterface::OUTPUT_RAW);
+});
