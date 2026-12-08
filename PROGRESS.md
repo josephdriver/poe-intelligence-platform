@@ -176,3 +176,7 @@ Next: run the synthetic owner/unmatched checks through the private Telegram chat
 The isolated branch now handles a small source-linked starter conversation in the private Telegram webhook. Ask for starter builds for PoE 1 or PoE 2, choose by exact build and character name, then ask for a first campaign step with that character’s game, level and act. The catalog has two curated options per game: RF Chieftain and Cyclone Slayer for Covens of Umbra (3.30); Plant Oracle and Grenade Gemling for Forbidden Rites (0.5.5). It refuses to substitute the old PoE 2 catalog when that launch window closes, and will need a verified 1.0 catalog. The recorded selection is scoped to game, league and exact character; a unique close name prompts confirmation rather than silently using it. No screenshot inference, live character data, vendor stock, or automatic guide updating is implied.
 
 Verified locally with the owner webhook and a frozen clock: 64 PHP tests / 444 assertions, including multiple characters, identical names across games, and the league cutover. TypeScript and Vite passed. Tests use disposable data; Telegram and Coolify are untouched.
+
+### Path of Building feasibility
+
+A cloud Linux smoke test ran both pinned headless engines and calculated a real Fireball DPS/life trade-off for a synthetic one-slot ring swap. See [versions, outputs and fixture](docs/research/headless-pob.md). PoE 2 loaded a 0.5 tree and emitted missing-node warnings; 1.0 and desktop parity remain unverified. No live account or service was touched.
